@@ -57,25 +57,11 @@ class MysqlChecker implements HealthCheckerInterface, CheckerInterface
 
     private function checkMysqlVersion(HealthCollection $collection, string $version): void
     {
-        $minVersion = '8.0';
-        $brokenVersions = [
-            '8.0.20',
-            '8.0.21',
-        ];
+        // MySQL 8.0 reached its official end-of-life, so the Security Center reports it as critical.
+        // Requiring 8.4 here keeps the System status tab consistent with that recommendation.
+        $minVersion = '8.4';
         $snippet = 'MySQL Version';
-
-        $recommended = 'min ' . $minVersion . ', but not ' . \implode(' or ', $brokenVersions);
-
-        if (\in_array($version, $brokenVersions, true)) {
-            $collection->add(SettingsResult::error(
-                'mysql',
-                $snippet,
-                $version,
-                $recommended,
-            ));
-
-            return;
-        }
+        $recommended = 'min ' . $minVersion;
 
         if (version_compare($version, $minVersion, '>=')) {
             $collection->add(SettingsResult::ok(
@@ -92,7 +78,7 @@ class MysqlChecker implements HealthCheckerInterface, CheckerInterface
             'mysql',
             $snippet,
             $version,
-            'min ' . $minVersion,
+            $recommended,
         ));
     }
 

@@ -12,11 +12,16 @@ use Frosh\Tools\FroshTools;
 class PhpChecker implements HealthCheckerInterface, CheckerInterface
 {
     /**
-     * Minimum patch version per supported PHP minor version, the lowest one is the overall minimum
+     * Lowest PHP branch that ships driver-specific PDO parsers, see \Frosh\Tools\Components\Security\Checker\PdoParserChecker.
+     * Branches below it are reported as below the minimum so the System status tab and the
+     * Security Center recommend the same version.
+     */
+    public const ABSOLUTE_MIN_PHP_VERSION = '8.4.27';
+
+    /**
+     * Minimum patch version per supported PHP minor version
      */
     private const MIN_PHP_VERSIONS = [
-        '8.2' => '8.2.35',
-        '8.3' => '8.3.36',
         '8.4' => '8.4.27',
         '8.5' => '8.5.12',
     ];
@@ -30,9 +35,18 @@ class PhpChecker implements HealthCheckerInterface, CheckerInterface
         $this->checkPcreJitActive($collection);
     }
 
+    /**
+     * Minimum secure patch version for the given PHP branch. Branches older than the one that
+     * ships driver-specific PDO parsers fall back to the absolute minimum.
+     */
+    public static function getMinimumVersion(string $phpBranch): string
+    {
+        return self::MIN_PHP_VERSIONS[$phpBranch] ?? self::ABSOLUTE_MIN_PHP_VERSION;
+    }
+
     private function checkPhp(HealthCollection $collection): void
     {
-        $minPhpVersion = self::MIN_PHP_VERSIONS[\PHP_MAJOR_VERSION . '.' . \PHP_MINOR_VERSION] ?? self::MIN_PHP_VERSIONS['8.2'];
+        $minPhpVersion = self::getMinimumVersion(\PHP_MAJOR_VERSION . '.' . \PHP_MINOR_VERSION);
         $currentPhpVersion = \PHP_MAJOR_VERSION . '.' . \PHP_MINOR_VERSION . '.' . \PHP_RELEASE_VERSION;
 
         $result = version_compare($currentPhpVersion, $minPhpVersion, '<')
