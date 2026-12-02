@@ -7,7 +7,6 @@ namespace Frosh\Tools\Components\Queue;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
-use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
@@ -111,21 +110,22 @@ class ListableQueueAdapter implements QueueAdapter
         $firstError = null;
         $retried = 0;
         $complete = true;
-        // Every message gets one attempt. Skipped and failed messages can stay in the transport
-        // and are listed first again, so each listing must reach past them. It at least doubles
-        // their number: at least half of every listing is new, which keeps the total number of
-        // listed messages linear instead of re-reading a prefix that grows by one batch.
         $visited = [];
-        $leftInTransport = 0;
 
         do {
-            $window = max(self::BATCH_SIZE, 2 * $leftInTransport);
+            // Every message gets one attempt. Skipped and failed messages can stay in the
+            // transport and are listed first again, so each listing must reach past them. It at
+            // least doubles their number, which keeps the total number of listed messages linear,
+            // but lists no more than one message beyond what is left of the limit.
+            $leftInTransport = \count($visited) - $retried;
+            $window = min(max(self::BATCH_SIZE, 2 * $leftInTransport), $leftInTransport + $limit - \count($visited) + 1);
+            $visitedBefore = \count($visited);
             $listed = 0;
-            $visitedInBatch = 0;
             foreach ($this->transport->all($window) as $envelope) {
                 ++$listed;
 
-                $key = $this->getVisitKey($envelope);
+                $key = QueueMessage::idOf($envelope)
+                    ?? throw new \RuntimeException(\sprintf('Transport "%s" listed a message without an id, retry all cannot keep track of it', $this->name));
                 if (isset($visited[$key])) {
                     continue;
                 }
@@ -138,12 +138,9 @@ class ListableQueueAdapter implements QueueAdapter
                 }
 
                 $visited[$key] = true;
-                ++$visitedInBatch;
 
                 $failureStamp = $envelope->last(SentToFailureTransportStamp::class);
                 if ($failureStamp === null) {
-                    ++$leftInTransport;
-
                     continue;
                 }
 
@@ -152,11 +149,10 @@ class ListableQueueAdapter implements QueueAdapter
                     ++$retried;
                 } catch (\Throwable $e) {
                     $firstError ??= $e;
-                    ++$leftInTransport;
                 }
             }
             // Stop when the transport is exhausted or a listing contained no new message.
-        } while ($listed === $window && $visitedInBatch > 0);
+        } while ($listed === $window && \count($visited) > $visitedBefore);
 
         if ($firstError !== null) {
             throw $firstError;
@@ -205,13 +201,6 @@ class ListableQueueAdapter implements QueueAdapter
         $this->bus->dispatch(new Envelope($envelope->getMessage(), [
             new TransportNamesStamp([$failureStamp->getOriginalReceiverName()]),
         ]));
-    }
-
-    private function getVisitKey(Envelope $envelope): string
-    {
-        $idStamp = $envelope->last(TransportMessageIdStamp::class);
-
-        return $idStamp !== null ? 'id:' . $idStamp->getId() : 'object:' . spl_object_id($envelope->getMessage());
     }
 
     private function findEnvelope(string $id): Envelope

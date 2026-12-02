@@ -61,17 +61,12 @@ class ListableQueueAdapterTest extends TestCase
 
     public function testRetryAllDispatchesFailedMessagesToTheirOriginalTransport(): void
     {
-        $asyncEnvelope = new Envelope((object) ['id' => 1], [new SentToFailureTransportStamp('async')]);
-        $lowPriorityEnvelope = new Envelope((object) ['id' => 2], [new SentToFailureTransportStamp('low_priority')]);
-        $notFailedEnvelope = new Envelope((object) ['id' => 3]);
-        $rejected = [];
+        $asyncEnvelope = self::storedEnvelope(1, 'async');
+        $lowPriorityEnvelope = self::storedEnvelope(2, 'low_priority');
+        $notFailedEnvelope = self::storedEnvelope(3);
+        $stored = [$asyncEnvelope, $lowPriorityEnvelope, $notFailedEnvelope];
+        $transport = $this->createStoredTransport($stored);
         $dispatched = [];
-
-        $transport = $this->createMock(ListableReceiverInterface::class);
-        $transport->method('all')->willReturn([$asyncEnvelope, $lowPriorityEnvelope, $notFailedEnvelope]);
-        $transport->method('reject')->willReturnCallback(static function (Envelope $envelope) use (&$rejected): void {
-            $rejected[] = $envelope;
-        });
 
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->method('dispatch')->willReturnCallback(static function (Envelope $envelope) use (&$dispatched): Envelope {
@@ -83,7 +78,7 @@ class ListableQueueAdapterTest extends TestCase
         $result = (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000);
 
         static::assertSame(['retried' => 2, 'complete' => true], $result);
-        static::assertSame([$asyncEnvelope, $lowPriorityEnvelope], $rejected);
+        static::assertSame([$notFailedEnvelope], $stored);
         static::assertSame([
             [$asyncEnvelope->getMessage(), ['async']],
             [$lowPriorityEnvelope->getMessage(), ['low_priority']],
@@ -92,16 +87,14 @@ class ListableQueueAdapterTest extends TestCase
 
     public function testRetryAllProcessesAllBatches(): void
     {
-        $firstBatch = array_map(static fn (int $index) => new Envelope((object) ['id' => $index], [new SentToFailureTransportStamp('async')]), range(1, 100));
-        $secondBatch = [new Envelope((object) ['id' => 101], [new SentToFailureTransportStamp('async')])];
-
-        $transport = $this->createMock(ListableReceiverInterface::class);
-        $transport->expects($this->exactly(2))->method('all')->willReturnOnConsecutiveCalls($firstBatch, $secondBatch);
+        $stored = array_map(static fn (int $index) => self::storedEnvelope($index, 'async'), range(1, 101));
+        $transport = $this->createStoredTransport($stored);
 
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->exactly(101))->method('dispatch')->willReturnArgument(0);
 
         static::assertSame(['retried' => 101, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
+        static::assertSame([], $stored);
     }
 
     public function testRetryAllStopsWhenTheTransportHoldsOnlyMessagesWithoutFailureStamp(): void
@@ -136,14 +129,7 @@ class ListableQueueAdapterTest extends TestCase
         $failedEnvelope = self::storedEnvelope(1001, 'async');
         $stored[] = $failedEnvelope;
         $listedTotal = 0;
-
-        $transport = $this->createMock(ListableReceiverInterface::class);
-        $transport->method('all')->willReturnCallback(static function (?int $limit) use (&$stored, &$listedTotal): array {
-            $listed = \array_slice($stored, 0, $limit);
-            $listedTotal += \count($listed);
-
-            return $listed;
-        });
+        $transport = $this->createStoredTransport($stored, $listedTotal);
 
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->once())->method('dispatch')->willReturnArgument(0);
@@ -151,6 +137,17 @@ class ListableQueueAdapterTest extends TestCase
         static::assertSame(['retried' => 1, 'complete' => true], (new ListableQueueAdapter('async', $transport, $bus))->retryAll(10000));
         // Re-reading a prefix that grows by one batch per round would list 6,501 entries here.
         static::assertLessThanOrEqual(3 * \count($stored), $listedTotal);
+    }
+
+    public function testRetryAllRejectsTransportsWithoutMessageIds(): void
+    {
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->method('all')->willReturn([new Envelope(new \stdClass(), [new SentToFailureTransportStamp('async')])]);
+        $transport->expects($this->never())->method('reject');
+
+        $this->expectExceptionMessage('Transport "failed" listed a message without an id');
+
+        (new ListableQueueAdapter('failed', $transport, static::createStub(MessageBusInterface::class)))->retryAll(1000);
     }
 
     public function testRetryAllStopsAtTheLimitAndReportsTheRest(): void
@@ -224,8 +221,8 @@ class ListableQueueAdapterTest extends TestCase
 
     public function testRetryAllContinuesAfterRejectFailureAndRethrows(): void
     {
-        $brokenEnvelope = new Envelope((object) ['id' => 1], [new SentToFailureTransportStamp('async')]);
-        $okEnvelope = new Envelope((object) ['id' => 2], [new SentToFailureTransportStamp('async')]);
+        $brokenEnvelope = self::storedEnvelope(1, 'async');
+        $okEnvelope = self::storedEnvelope(2, 'async');
         $error = new \RuntimeException('Message was consumed concurrently');
         $dispatched = [];
 
@@ -296,12 +293,16 @@ class ListableQueueAdapterTest extends TestCase
      * stored messages from the start and reject() removes one.
      *
      * @param list<Envelope> $stored
+     * @param int $listedTotal counts the listed messages
      */
-    private function createStoredTransport(array &$stored): ListableReceiverInterface
+    private function createStoredTransport(array &$stored, int &$listedTotal = 0): ListableReceiverInterface
     {
         $transport = $this->createMock(ListableReceiverInterface::class);
-        $transport->method('all')->willReturnCallback(static function (?int $limit) use (&$stored): array {
-            return \array_slice($stored, 0, $limit);
+        $transport->method('all')->willReturnCallback(static function (?int $limit) use (&$stored, &$listedTotal): array {
+            $listed = \array_slice($stored, 0, $limit);
+            $listedTotal += \count($listed);
+
+            return $listed;
         });
         $transport->method('reject')->willReturnCallback(static function (Envelope $envelope) use (&$stored): void {
             $stored = array_values(array_filter($stored, static fn (Envelope $candidate) => $candidate !== $envelope));

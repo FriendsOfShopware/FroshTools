@@ -97,13 +97,7 @@ class QueueController extends AbstractController
             return new JsonResponse(['error' => \sprintf('The transport "%s" does not support retrying messages', $name)], Response::HTTP_BAD_REQUEST);
         }
 
-        try {
-            $result = $adapter->retryAll(self::RETRY_ALL_LIMIT);
-        } catch (\Throwable $e) {
-            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-
-        return new JsonResponse($result);
+        return $this->executeMessageAction(static fn () => $adapter->retryAll(self::RETRY_ALL_LIMIT));
     }
 
     #[Route(path: '/queue/transport/{name}/messages/{id}', name: 'api.frosh.tools.queue.message.delete', requirements: ['id' => '.+'], defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['DELETE'])]
@@ -199,12 +193,12 @@ class QueueController extends AbstractController
     private function executeMessageAction(callable $action): JsonResponse
     {
         try {
-            $action();
+            $result = $action();
         } catch (\Throwable $e) {
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
-        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+        return $result === null ? new JsonResponse(null, Response::HTTP_NO_CONTENT) : new JsonResponse($result);
     }
 
     /**
