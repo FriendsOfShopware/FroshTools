@@ -327,7 +327,7 @@
                     },
                     "variant-without-options": {
                         "title": "Varianten ohne Optionen",
-                        "description": "Diese Varianten haben gar keine Optionen, meist weil sie ohne Optionen importiert oder die Optionen gelöscht wurden. Die Variantenauswahl kann sie nicht auswählen.",
+                        "description": "Diese Varianten haben gar keine Optionen, meist weil sie ohne Optionen importiert oder die Optionen gelöscht wurden. Die Variantenauswahl kann sie nicht auswählen. Die einzige Variante eines Hauptprodukts wird nicht gezählt, da es keine andere Variante gibt, zwischen der gewählt werden müsste.",
                         "solution": "Löschen Sie diese Varianten und generieren Sie sie im Varianten-Tab des Hauptprodukts neu, oder weisen Sie ihre Optionen über die Admin-API zu."
                     },
                     "product-delivery-time-missing": {
