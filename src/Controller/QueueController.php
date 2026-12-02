@@ -189,7 +189,7 @@ class QueueController extends AbstractController
     }
 
     /**
-     * @param callable(): void $action
+     * @param callable(): mixed $action returns the response body, nothing for 204 No Content
      */
     private function executeMessageAction(callable $action): JsonResponse
     {
