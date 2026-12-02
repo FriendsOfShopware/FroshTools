@@ -44,10 +44,7 @@ Component.register('ft-modal', {
     },
 
     unmounted() {
-        const index = openModals.indexOf(this);
-        if (index !== -1) {
-            openModals.splice(index, 1);
-        }
+        openModals.splice(openModals.indexOf(this), 1);
         document.removeEventListener('keydown', this.onKeydown);
         document.body.style.overflow = this.previousOverflow || '';
         this.restorePreviousFocus();

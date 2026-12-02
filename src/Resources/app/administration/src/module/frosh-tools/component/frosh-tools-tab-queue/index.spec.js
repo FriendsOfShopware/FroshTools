@@ -21,6 +21,15 @@ const TRANSPORTS = [
     },
 ];
 
+function createFailedTransport(overrides = {}) {
+    return {
+        ...TRANSPORTS[1],
+        browsable: true,
+        retryable: true,
+        ...overrides,
+    };
+}
+
 function createService(overrides = {}) {
     return {
         getQueueTransports: vi.fn().mockResolvedValue(TRANSPORTS),
@@ -96,20 +105,14 @@ describe('frosh-tools-tab-queue', () => {
     });
 
     it('retries all messages of a retryable transport after confirmation', async () => {
-        const failedTransport = {
-            name: 'failed',
-            type: 'doctrine',
-            size: 3,
-            browsable: true,
-            retryable: true,
-        };
+        const transport = createFailedTransport({ size: 3 });
         const service = createService({
-            getQueueTransports: vi.fn().mockResolvedValue([failedTransport]),
+            getQueueTransports: vi.fn().mockResolvedValue([transport]),
         });
         const wrapper = await createWrapper({ service });
         await flushPromises();
 
-        wrapper.vm.openBrowseModal(failedTransport);
+        wrapper.vm.openBrowseModal(transport);
         await flushPromises();
 
         expect(wrapper.vm.canRetryAll).toBe(true);
@@ -128,7 +131,7 @@ describe('frosh-tools-tab-queue', () => {
     });
 
     it('asks again until retry all has handled every message', async () => {
-        const failedTransport = { ...TRANSPORTS[0], retryable: true };
+        const transport = createFailedTransport();
         const service = createService({
             retryAllQueueMessages: vi
                 .fn()
@@ -139,7 +142,7 @@ describe('frosh-tools-tab-queue', () => {
         await flushPromises();
         const notifySuccess = vi.spyOn(wrapper.vm, 'createNotificationSuccess');
 
-        wrapper.vm.openBrowseModal(failedTransport);
+        wrapper.vm.openBrowseModal(transport);
         await wrapper.vm.retryAllMessages();
 
         expect(service.retryAllQueueMessages).toHaveBeenCalledTimes(2);
@@ -149,7 +152,7 @@ describe('frosh-tools-tab-queue', () => {
     });
 
     it('stops asking when a retry all request makes no progress', async () => {
-        const failedTransport = { ...TRANSPORTS[0], retryable: true };
+        const transport = createFailedTransport();
         const service = createService({
             retryAllQueueMessages: vi
                 .fn()
@@ -160,7 +163,7 @@ describe('frosh-tools-tab-queue', () => {
         await flushPromises();
         const notifyInfo = vi.spyOn(wrapper.vm, 'createNotificationInfo');
 
-        wrapper.vm.openBrowseModal(failedTransport);
+        wrapper.vm.openBrowseModal(transport);
         await wrapper.vm.retryAllMessages();
 
         expect(service.retryAllQueueMessages).toHaveBeenCalledTimes(2);
@@ -184,13 +187,7 @@ describe('frosh-tools-tab-queue', () => {
     });
 
     it('disables retry all when the transport is empty', async () => {
-        const emptyTransport = {
-            name: 'failed',
-            type: 'doctrine',
-            size: 0,
-            browsable: true,
-            retryable: true,
-        };
+        const emptyTransport = createFailedTransport({ size: 0 });
         const service = createService({
             getQueueTransports: vi.fn().mockResolvedValue([emptyTransport]),
             getQueueMessages: vi.fn().mockResolvedValue({ messages: [] }),
@@ -229,13 +226,7 @@ describe('frosh-tools-tab-queue', () => {
     });
 
     it('enables retry all when a fetch finds messages in a transport counted as empty', async () => {
-        const emptyTransport = {
-            name: 'failed',
-            type: 'doctrine',
-            size: 0,
-            browsable: true,
-            retryable: true,
-        };
+        const emptyTransport = createFailedTransport({ size: 0 });
         const getQueueMessages = vi
             .fn()
             .mockResolvedValueOnce({ messages: [] })

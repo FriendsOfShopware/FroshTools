@@ -215,24 +215,22 @@ Component.register('frosh-tools-tab-queue', {
                         await this.froshToolsService.retryAllQueueMessages(
                             transportName
                         );
-                    retried += result?.retried ?? 0;
-                } while (result?.complete === false && result.retried > 0);
+                    retried += result.retried;
+                } while (result.complete === false && result.retried > 0);
 
-                if (result?.complete === false) {
-                    this.createNotificationInfo({
-                        message: this.$t(
-                            'frosh-tools.tabs.queue.browse.retryAllIncomplete',
-                            { count: retried }
-                        ),
-                    });
-                } else {
-                    this.createNotificationSuccess({
-                        message: this.$t(
-                            'frosh-tools.tabs.queue.browse.retryAllSuccess',
-                            { count: retried }
-                        ),
-                    });
-                }
+                const complete = result.complete !== false;
+                this[
+                    complete
+                        ? 'createNotificationSuccess'
+                        : 'createNotificationInfo'
+                ]({
+                    message: this.$t(
+                        complete
+                            ? 'frosh-tools.tabs.queue.browse.retryAllSuccess'
+                            : 'frosh-tools.tabs.queue.browse.retryAllIncomplete',
+                        { count: retried }
+                    ),
+                });
             } catch (error) {
                 this.createNotificationError({
                     message: error?.response?.data?.error ?? error.message,
