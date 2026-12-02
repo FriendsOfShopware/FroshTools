@@ -158,11 +158,9 @@ class ListableQueueAdapter implements QueueAdapter
             // Stop when the transport is exhausted or a listing contained no new message.
         } while ($listed === $window && \count($visited) > $visitedBefore);
 
-        if ($firstError !== null) {
-            throw $firstError;
-        }
-
-        return ['retried' => $retried, 'complete' => $complete];
+        // Report the first error with the progress instead of throwing, so the caller can go on
+        // with the remaining messages.
+        return ['retried' => $retried, 'complete' => $complete, 'error' => $firstError?->getMessage()];
     }
 
     public function supportsPurge(): bool

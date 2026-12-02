@@ -52,8 +52,9 @@ interface QueueAdapter
      * Re-dispatches the failed messages of this transport to their original transport.
      * Messages without a SentToFailureTransportStamp stay untouched. Attempts no more than
      * $limit retries; complete is false when failed messages remain that were not attempted.
+     * A message that cannot be retried does not stop the others; error holds the first failure.
      *
-     * @return array{retried: int, complete: bool}
+     * @return array{retried: int, complete: bool, error: string|null}
      */
     public function retryAll(int $limit): array;
 

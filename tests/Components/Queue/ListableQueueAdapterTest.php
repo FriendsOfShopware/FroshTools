@@ -77,7 +77,7 @@ class ListableQueueAdapterTest extends TestCase
 
         $result = (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000);
 
-        static::assertSame(['retried' => 2, 'complete' => true], $result);
+        static::assertSame(['retried' => 2, 'complete' => true, 'error' => null], $result);
         static::assertSame([$notFailedEnvelope], $stored);
         static::assertSame([
             [$asyncEnvelope->getMessage(), ['async']],
@@ -93,7 +93,7 @@ class ListableQueueAdapterTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->exactly(101))->method('dispatch')->willReturnArgument(0);
 
-        static::assertSame(['retried' => 101, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
+        static::assertSame(['retried' => 101, 'complete' => true, 'error' => null], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
         static::assertSame([], $stored);
     }
 
@@ -105,7 +105,7 @@ class ListableQueueAdapterTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->never())->method('dispatch');
 
-        static::assertSame(['retried' => 0, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
+        static::assertSame(['retried' => 0, 'complete' => true, 'error' => null], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
         static::assertCount(100, $stored);
     }
 
@@ -119,7 +119,7 @@ class ListableQueueAdapterTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->once())->method('dispatch')->willReturnArgument(0);
 
-        static::assertSame(['retried' => 1, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
+        static::assertSame(['retried' => 1, 'complete' => true, 'error' => null], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000));
         static::assertNotContains($failedEnvelope, $stored);
     }
 
@@ -134,7 +134,7 @@ class ListableQueueAdapterTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->once())->method('dispatch')->willReturnArgument(0);
 
-        static::assertSame(['retried' => 1, 'complete' => true], (new ListableQueueAdapter('async', $transport, $bus))->retryAll(10000));
+        static::assertSame(['retried' => 1, 'complete' => true, 'error' => null], (new ListableQueueAdapter('async', $transport, $bus))->retryAll(10000));
         // Re-reading a prefix that grows by one batch per round would list 6,501 entries here.
         static::assertLessThanOrEqual(3 * \count($stored), $listedTotal);
     }
@@ -160,10 +160,10 @@ class ListableQueueAdapterTest extends TestCase
 
         $adapter = new ListableQueueAdapter('failed', $transport, $bus);
 
-        static::assertSame(['retried' => 2, 'complete' => false], $adapter->retryAll(2));
+        static::assertSame(['retried' => 2, 'complete' => false, 'error' => null], $adapter->retryAll(2));
         static::assertCount(3, $stored);
-        static::assertSame(['retried' => 2, 'complete' => false], $adapter->retryAll(2));
-        static::assertSame(['retried' => 1, 'complete' => true], $adapter->retryAll(2));
+        static::assertSame(['retried' => 2, 'complete' => false, 'error' => null], $adapter->retryAll(2));
+        static::assertSame(['retried' => 1, 'complete' => true, 'error' => null], $adapter->retryAll(2));
         static::assertSame([], $stored);
     }
 
@@ -177,7 +177,7 @@ class ListableQueueAdapterTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->exactly(2))->method('dispatch')->willReturnArgument(0);
 
-        static::assertSame(['retried' => 2, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(2));
+        static::assertSame(['retried' => 2, 'complete' => true, 'error' => null], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(2));
         static::assertCount(3, $stored);
     }
 
@@ -189,7 +189,7 @@ class ListableQueueAdapterTest extends TestCase
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->method('dispatch')->willReturnArgument(0);
 
-        static::assertSame(['retried' => 2, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(2));
+        static::assertSame(['retried' => 2, 'complete' => true, 'error' => null], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(2));
     }
 
     public function testRetryAllContinuesAfterAFullBatchOfFailedDispatches(): void
@@ -212,16 +212,14 @@ class ListableQueueAdapterTest extends TestCase
             return $envelope;
         });
 
-        $this->expectExceptionObject($error);
-
-        try {
-            (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000);
-        } finally {
-            static::assertSame([$healthyEnvelope->getMessage()], $dispatched);
-        }
+        static::assertSame(
+            ['retried' => 1, 'complete' => true, 'error' => 'Unknown transport "removed_transport"'],
+            (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000),
+        );
+        static::assertSame([$healthyEnvelope->getMessage()], $dispatched);
     }
 
-    public function testRetryAllContinuesAfterRejectFailureAndRethrows(): void
+    public function testRetryAllContinuesAfterRejectFailureAndReportsIt(): void
     {
         $brokenEnvelope = self::storedEnvelope(1, 'async');
         $okEnvelope = self::storedEnvelope(2, 'async');
@@ -243,13 +241,11 @@ class ListableQueueAdapterTest extends TestCase
             return $envelope;
         });
 
-        $this->expectExceptionObject($error);
-
-        try {
-            (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000);
-        } finally {
-            static::assertSame([$okEnvelope->getMessage()], $dispatched);
-        }
+        static::assertSame(
+            ['retried' => 1, 'complete' => true, 'error' => 'Message was consumed concurrently'],
+            (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(1000),
+        );
+        static::assertSame([$okEnvelope->getMessage()], $dispatched);
     }
 
     public function testPurgeContinuesAfterConcurrentRemoval(): void

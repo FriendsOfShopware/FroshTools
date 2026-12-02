@@ -152,6 +152,38 @@ describe('frosh-tools-tab-queue', () => {
         });
     });
 
+    it('goes on after a retry all error and reports it at the end', async () => {
+        const service = createService({
+            retryAllQueueMessages: vi
+                .fn()
+                .mockResolvedValueOnce({
+                    retried: 999,
+                    complete: false,
+                    error: 'Unknown transport "removed"',
+                })
+                .mockResolvedValueOnce({
+                    retried: 5,
+                    complete: true,
+                    error: null,
+                }),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+        const notifySuccess = vi.spyOn(wrapper.vm, 'createNotificationSuccess');
+        const notifyError = vi.spyOn(wrapper.vm, 'createNotificationError');
+
+        wrapper.vm.openBrowseModal(createFailedTransport());
+        await wrapper.vm.retryAllMessages();
+
+        expect(service.retryAllQueueMessages).toHaveBeenCalledTimes(2);
+        expect(notifySuccess).toHaveBeenCalledWith({
+            message: 'Messages sent back to their original transport: 1004',
+        });
+        expect(notifyError).toHaveBeenCalledWith({
+            message: 'Unknown transport "removed"',
+        });
+    });
+
     it('stops asking when a retry all request makes no progress', async () => {
         const transport = createFailedTransport();
         const service = createService({
