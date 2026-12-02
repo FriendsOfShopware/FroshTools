@@ -111,13 +111,14 @@ class ListableQueueAdapter implements QueueAdapter
         $firstError = null;
         $retried = 0;
         // Every message gets one attempt. Skipped and failed messages can stay in the transport
-        // and are listed first again, so each listing grows by their number to reach the
-        // messages behind them.
+        // and are listed first again, so each listing must reach past them. It at least doubles
+        // their number: at least half of every listing is new, which keeps the total number of
+        // listed messages linear instead of re-reading a prefix that grows by one batch.
         $visited = [];
         $leftInTransport = 0;
 
         do {
-            $limit = $leftInTransport + self::BATCH_SIZE;
+            $limit = max(self::BATCH_SIZE, 2 * $leftInTransport);
             $listed = 0;
             $visitedInBatch = 0;
             foreach ($this->transport->all($limit) as $envelope) {

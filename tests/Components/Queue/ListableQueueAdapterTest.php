@@ -130,6 +130,29 @@ class ListableQueueAdapterTest extends TestCase
         static::assertNotContains($failedEnvelope, $stored);
     }
 
+    public function testRetryAllListsMessagesWithoutFailureStampOnlyAFewTimes(): void
+    {
+        $stored = array_map(static fn (int $index) => self::storedEnvelope($index), range(1, 1000));
+        $failedEnvelope = self::storedEnvelope(1001, 'async');
+        $stored[] = $failedEnvelope;
+        $listedTotal = 0;
+
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->method('all')->willReturnCallback(static function (?int $limit) use (&$stored, &$listedTotal): array {
+            $listed = \array_slice($stored, 0, $limit);
+            $listedTotal += \count($listed);
+
+            return $listed;
+        });
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())->method('dispatch')->willReturnArgument(0);
+
+        static::assertSame(1, (new ListableQueueAdapter('async', $transport, $bus))->retryAll());
+        // Re-reading a prefix that grows by one batch per round would list 6,501 entries here.
+        static::assertLessThanOrEqual(3 * \count($stored), $listedTotal);
+    }
+
     public function testRetryAllContinuesAfterAFullBatchOfFailedDispatches(): void
     {
         $stored = array_map(static fn (int $index) => self::storedEnvelope($index, 'removed_transport'), range(1, 100));
