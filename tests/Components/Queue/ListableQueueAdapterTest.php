@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
 
@@ -103,18 +104,59 @@ class ListableQueueAdapterTest extends TestCase
         static::assertSame(101, (new ListableQueueAdapter('failed', $transport, $bus))->retryAll());
     }
 
-    public function testRetryAllStopsWhenABatchContainsNoFailedMessages(): void
+    public function testRetryAllStopsWhenTheTransportHoldsOnlyMessagesWithoutFailureStamp(): void
     {
-        $batch = array_map(static fn (int $index) => new Envelope((object) ['id' => $index]), range(1, 100));
-
-        $transport = $this->createMock(ListableReceiverInterface::class);
-        $transport->expects($this->once())->method('all')->willReturn($batch);
-        $transport->expects($this->never())->method('reject');
+        $stored = array_map(static fn (int $index) => self::storedEnvelope($index), range(1, 100));
+        $transport = $this->createStoredTransport($stored);
 
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects($this->never())->method('dispatch');
 
         static::assertSame(0, (new ListableQueueAdapter('failed', $transport, $bus))->retryAll());
+        static::assertCount(100, $stored);
+    }
+
+    public function testRetryAllReachesFailedMessagesBehindAFullBatchWithoutFailureStamp(): void
+    {
+        $stored = array_map(static fn (int $index) => self::storedEnvelope($index), range(1, 100));
+        $failedEnvelope = self::storedEnvelope(101, 'async');
+        $stored[] = $failedEnvelope;
+        $transport = $this->createStoredTransport($stored);
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())->method('dispatch')->willReturnArgument(0);
+
+        static::assertSame(1, (new ListableQueueAdapter('failed', $transport, $bus))->retryAll());
+        static::assertNotContains($failedEnvelope, $stored);
+    }
+
+    public function testRetryAllContinuesAfterAFullBatchOfFailedDispatches(): void
+    {
+        $stored = array_map(static fn (int $index) => self::storedEnvelope($index, 'removed_transport'), range(1, 100));
+        $healthyEnvelope = self::storedEnvelope(101, 'async');
+        $stored[] = $healthyEnvelope;
+        $transport = $this->createStoredTransport($stored);
+        $error = new \RuntimeException('Unknown transport "removed_transport"');
+        $dispatched = [];
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->method('dispatch')->willReturnCallback(static function (Envelope $envelope) use (&$dispatched, $error): Envelope {
+            if ($envelope->last(TransportNamesStamp::class)?->getTransportNames() === ['removed_transport']) {
+                throw $error;
+            }
+
+            $dispatched[] = $envelope->getMessage();
+
+            return $envelope;
+        });
+
+        $this->expectExceptionObject($error);
+
+        try {
+            (new ListableQueueAdapter('failed', $transport, $bus))->retryAll();
+        } finally {
+            static::assertSame([$healthyEnvelope->getMessage()], $dispatched);
+        }
     }
 
     public function testRetryAllContinuesAfterRejectFailureAndRethrows(): void
@@ -174,5 +216,34 @@ class ListableQueueAdapterTest extends TestCase
             static::assertTrue(\in_array($remainingMessage, $rejectedMessages, true));
             static::assertCount(100, $rejectedMessages);
         }
+    }
+
+    private static function storedEnvelope(int $id, ?string $failedOn = null): Envelope
+    {
+        $stamps = [new TransportMessageIdStamp($id)];
+        if ($failedOn !== null) {
+            $stamps[] = new SentToFailureTransportStamp($failedOn);
+        }
+
+        return new Envelope((object) ['id' => $id], $stamps);
+    }
+
+    /**
+     * A transport backed by $stored, behaving like the Doctrine transport: all() lists the
+     * stored messages from the start and reject() removes one.
+     *
+     * @param list<Envelope> $stored
+     */
+    private function createStoredTransport(array &$stored): ListableReceiverInterface
+    {
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->method('all')->willReturnCallback(static function (?int $limit) use (&$stored): array {
+            return \array_slice($stored, 0, $limit);
+        });
+        $transport->method('reject')->willReturnCallback(static function (Envelope $envelope) use (&$stored): void {
+            $stored = array_values(array_filter($stored, static fn (Envelope $candidate) => $candidate !== $envelope));
+        });
+
+        return $transport;
     }
 }

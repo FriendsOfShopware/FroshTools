@@ -7,6 +7,7 @@ namespace Frosh\Tools\Components\Queue;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
@@ -108,16 +109,31 @@ class ListableQueueAdapter implements QueueAdapter
     public function retryAll(): int
     {
         $firstError = null;
-        $retriedTotal = 0;
+        $retried = 0;
+        // Every message gets one attempt. Skipped and failed messages can stay in the transport
+        // and are listed first again, so each listing grows by their number to reach the
+        // messages behind them.
+        $visited = [];
+        $leftInTransport = 0;
 
         do {
+            $limit = $leftInTransport + self::BATCH_SIZE;
             $listed = 0;
-            $retried = 0;
-            foreach ($this->transport->all(self::BATCH_SIZE) as $envelope) {
+            $visitedInBatch = 0;
+            foreach ($this->transport->all($limit) as $envelope) {
                 ++$listed;
+
+                $key = $this->getVisitKey($envelope);
+                if (isset($visited[$key])) {
+                    continue;
+                }
+                $visited[$key] = true;
+                ++$visitedInBatch;
 
                 $failureStamp = $envelope->last(SentToFailureTransportStamp::class);
                 if ($failureStamp === null) {
+                    ++$leftInTransport;
+
                     continue;
                 }
 
@@ -126,19 +142,17 @@ class ListableQueueAdapter implements QueueAdapter
                     ++$retried;
                 } catch (\Throwable $e) {
                     $firstError ??= $e;
+                    ++$leftInTransport;
                 }
             }
-
-            $retriedTotal += $retried;
-            // Stop when a batch made no progress: messages that cannot be retried stay in the
-            // transport and would otherwise be listed again forever.
-        } while ($listed === self::BATCH_SIZE && $retried > 0);
+            // Stop when the transport is exhausted or a listing contained no new message.
+        } while ($listed === $limit && $visitedInBatch > 0);
 
         if ($firstError !== null) {
             throw $firstError;
         }
 
-        return $retriedTotal;
+        return $retried;
     }
 
     public function supportsPurge(): bool
@@ -181,6 +195,13 @@ class ListableQueueAdapter implements QueueAdapter
         $this->bus->dispatch(new Envelope($envelope->getMessage(), [
             new TransportNamesStamp([$failureStamp->getOriginalReceiverName()]),
         ]));
+    }
+
+    private function getVisitKey(Envelope $envelope): string
+    {
+        $idStamp = $envelope->last(TransportMessageIdStamp::class);
+
+        return $idStamp !== null ? 'id:' . $idStamp->getId() : 'object:' . spl_object_id($envelope->getMessage());
     }
 
     private function findEnvelope(string $id): Envelope
