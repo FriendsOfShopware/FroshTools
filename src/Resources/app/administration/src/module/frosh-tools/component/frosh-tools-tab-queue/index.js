@@ -60,10 +60,13 @@ Component.register('frosh-tools-tab-queue', {
         },
 
         isBrowseTransportEmpty() {
-            return (
-                this.browseTransport?.size === 0 ||
-                this.browseMessages?.length === 0
-            );
+            // Fetched messages are newer than the transport size, which only
+            // refreshes after message actions.
+            if (Array.isArray(this.browseMessages)) {
+                return this.browseMessages.length === 0;
+            }
+
+            return this.browseTransport?.size === 0;
         },
     },
 
