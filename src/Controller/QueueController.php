@@ -24,8 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
 class QueueController extends AbstractController
 {
     /**
-     * Messages one retry-all request looks at, so a huge failure transport cannot exhaust
-     * the memory or time of the request. The administration asks again for the rest.
+     * Retries one retry-all request attempts, so a huge failure transport cannot exhaust
+     * the time of the request. The administration asks again for the rest.
      */
     private const RETRY_ALL_LIMIT = 1000;
 

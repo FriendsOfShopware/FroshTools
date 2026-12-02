@@ -167,16 +167,18 @@ class ListableQueueAdapterTest extends TestCase
         static::assertSame([], $stored);
     }
 
-    public function testRetryAllCountsSkippedMessagesTowardsTheLimit(): void
+    public function testRetryAllDoesNotCountSkippedMessagesTowardsTheLimit(): void
     {
         $stored = array_map(static fn (int $index) => self::storedEnvelope($index), range(1, 3));
         $stored[] = self::storedEnvelope(4, 'async');
+        $stored[] = self::storedEnvelope(5, 'async');
         $transport = $this->createStoredTransport($stored);
 
         $bus = $this->createMock(MessageBusInterface::class);
-        $bus->expects($this->never())->method('dispatch');
+        $bus->expects($this->exactly(2))->method('dispatch')->willReturnArgument(0);
 
-        static::assertSame(['retried' => 0, 'complete' => false], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(3));
+        static::assertSame(['retried' => 2, 'complete' => true], (new ListableQueueAdapter('failed', $transport, $bus))->retryAll(2));
+        static::assertCount(3, $stored);
     }
 
     public function testRetryAllIsCompleteWhenTheLastMessageHitsTheLimit(): void

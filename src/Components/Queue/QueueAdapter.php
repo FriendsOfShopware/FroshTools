@@ -50,8 +50,8 @@ interface QueueAdapter
 
     /**
      * Re-dispatches the failed messages of this transport to their original transport.
-     * Messages without a SentToFailureTransportStamp stay untouched. Looks at no more than
-     * $limit messages; complete is false when messages remain that were not looked at.
+     * Messages without a SentToFailureTransportStamp stay untouched. Attempts no more than
+     * $limit retries; complete is false when failed messages remain that were not attempted.
      *
      * @return array{retried: int, complete: bool}
      */

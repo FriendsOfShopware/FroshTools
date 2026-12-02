@@ -109,6 +109,7 @@ class ListableQueueAdapter implements QueueAdapter
     {
         $firstError = null;
         $retried = 0;
+        $attempted = 0;
         $complete = true;
         $visited = [];
 
@@ -118,7 +119,7 @@ class ListableQueueAdapter implements QueueAdapter
             // least doubles their number, which keeps the total number of listed messages linear,
             // but lists no more than one message beyond what is left of the limit.
             $leftInTransport = \count($visited) - $retried;
-            $window = min(max(self::BATCH_SIZE, 2 * $leftInTransport), $leftInTransport + $limit - \count($visited) + 1);
+            $window = min(max(self::BATCH_SIZE, 2 * $leftInTransport), $leftInTransport + $limit - $attempted + 1);
             $visitedBefore = \count($visited);
             $listed = 0;
             foreach ($this->transport->all($window) as $envelope) {
@@ -130,19 +131,22 @@ class ListableQueueAdapter implements QueueAdapter
                     continue;
                 }
 
-                // Bound memory and duration of one request; the caller retries the rest later.
-                if (\count($visited) >= $limit) {
-                    $complete = false;
-
-                    break 2;
-                }
-
                 $visited[$key] = true;
 
                 $failureStamp = $envelope->last(SentToFailureTransportStamp::class);
                 if ($failureStamp === null) {
                     continue;
                 }
+
+                // Bound the writes and duration of one request; the caller retries the rest later.
+                // Only retry attempts count, so messages that stay in the transport cannot use up
+                // the limit of every following request.
+                if ($attempted >= $limit) {
+                    $complete = false;
+
+                    break 2;
+                }
+                ++$attempted;
 
                 try {
                     $this->retryEnvelope($envelope, $failureStamp);
