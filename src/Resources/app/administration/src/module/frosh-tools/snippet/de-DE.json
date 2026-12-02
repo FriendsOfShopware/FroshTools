@@ -593,6 +593,13 @@
                     "failed": "Fehlgeschlagen",
                     "retry": "Erneut auf \"{transport}\" ausführen",
                     "retrySuccess": "Die Nachricht wurde erneut an \"{transport}\" gesendet",
+                    "retryAll": "Alle erneut ausführen",
+                    "retryAllSuccess": "Nachrichten an ihren ursprünglichen Transport zurückgesendet: {count}",
+                    "retryAllIncomplete": "Nachrichten an ihren ursprünglichen Transport zurückgesendet: {count}. Einige Nachrichten wurden nicht geprüft und sind noch im Transport.",
+                    "retryAllModal": {
+                        "title": "Alle Nachrichten in \"{name}\" erneut ausführen",
+                        "description": "Nachrichten in \"{name}\": {count}. Jede fehlgeschlagene Nachricht wird an den Transport zurückgesendet, auf dem sie fehlgeschlagen ist, meist \"async\", und dort erneut von den Workern verarbeitet."
+                    },
                     "delete": "Löschen",
                     "deleteSuccess": "Die Nachricht wurde gelöscht"
                 },

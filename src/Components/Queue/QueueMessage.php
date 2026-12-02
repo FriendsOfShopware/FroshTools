@@ -30,16 +30,18 @@ class QueueMessage implements \JsonSerializable
     ) {
     }
 
+    public static function idOf(Envelope $envelope): ?string
+    {
+        $idStamp = $envelope->last(TransportMessageIdStamp::class);
+
+        return $idStamp !== null ? (string) $idStamp->getId() : null;
+    }
+
     public static function fromEnvelope(Envelope $envelope, ?string $id = null, ?\DateTimeInterface $timestamp = null): self
     {
         $message = $envelope->getMessage();
 
-        if ($id === null) {
-            $idStamp = $envelope->last(TransportMessageIdStamp::class);
-            if ($idStamp !== null) {
-                $id = (string) $idStamp->getId();
-            }
-        }
+        $id ??= self::idOf($envelope);
 
         $redeliveryStamp = $envelope->last(RedeliveryStamp::class);
         $errorStamp = $envelope->last(ErrorDetailsStamp::class);

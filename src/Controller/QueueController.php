@@ -24,6 +24,12 @@ use Symfony\Component\Routing\Attribute\Route;
 class QueueController extends AbstractController
 {
     /**
+     * Retries one retry-all request attempts, so a huge failure transport cannot exhaust
+     * the time of the request. The administration asks again for the rest.
+     */
+    private const RETRY_ALL_LIMIT = 1000;
+
+    /**
      * @param ServiceLocator<ReceiverInterface> $transportLocator
      */
     public function __construct(
@@ -57,6 +63,7 @@ class QueueController extends AbstractController
                 'requeuesOnBrowse' => $adapter->requeuesOnBrowse(),
                 'removable' => $adapter->supportsRemove(),
                 'retryable' => $adapter->supportsRetry(),
+                'failureTransport' => $this->queueRegistry->isFailureTransport($name),
                 'purgeable' => $adapter->supportsPurge(),
             ];
         }
@@ -77,6 +84,21 @@ class QueueController extends AbstractController
         }
 
         return $this->executeMessageAction(static fn () => $adapter->retryMessage($id));
+    }
+
+    #[Route(path: '/queue/transport/{name}/retry-all', name: 'api.frosh.tools.queue.transport.retry_all', defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['POST'])]
+    public function retryAllMessages(string $name): JsonResponse
+    {
+        $adapter = $this->queueRegistry->has($name) ? $this->queueRegistry->get($name) : null;
+        if ($adapter === null) {
+            return new JsonResponse(['error' => \sprintf('Unknown transport "%s"', $name)], Response::HTTP_NOT_FOUND);
+        }
+
+        if (!$adapter->supportsRetry() || !$this->queueRegistry->isFailureTransport($name)) {
+            return new JsonResponse(['error' => \sprintf('Only failure transports support retrying all messages, "%s" is none', $name)], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->executeMessageAction(static fn () => $adapter->retryAll(self::RETRY_ALL_LIMIT));
     }
 
     #[Route(path: '/queue/transport/{name}/messages/{id}', name: 'api.frosh.tools.queue.message.delete', requirements: ['id' => '.+'], defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['DELETE'])]
@@ -167,17 +189,17 @@ class QueueController extends AbstractController
     }
 
     /**
-     * @param callable(): void $action
+     * @param callable(): mixed $action returns the response body, nothing for 204 No Content
      */
     private function executeMessageAction(callable $action): JsonResponse
     {
         try {
-            $action();
+            $result = $action();
         } catch (\Throwable $e) {
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
-        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+        return $result === null ? new JsonResponse(null, Response::HTTP_NO_CONTENT) : new JsonResponse($result);
     }
 
     /**

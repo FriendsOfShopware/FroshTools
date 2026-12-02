@@ -31,6 +31,7 @@ Component.register('frosh-tools-tab-queue', {
             browseError: null,
             expandedMessages: {},
             messageActionsBusy: false,
+            showRetryAllModal: false,
         };
     },
 
@@ -52,6 +53,24 @@ Component.register('frosh-tools-tab-queue', {
 
         canUpdate() {
             return this.acl.can(PRIVILEGE.QUEUE_UPDATE);
+        },
+
+        canRetryAll() {
+            return (
+                this.canUpdate &&
+                this.browseTransport?.retryable === true &&
+                this.browseTransport?.failureTransport === true
+            );
+        },
+
+        isBrowseTransportEmpty() {
+            // Fetched messages are newer than the transport size, which only
+            // refreshes after message actions.
+            if (Array.isArray(this.browseMessages)) {
+                return this.browseMessages.length === 0;
+            }
+
+            return this.browseTransport?.size === 0;
         },
     },
 
@@ -185,6 +204,56 @@ Component.register('frosh-tools-tab-queue', {
             } finally {
                 this.messageActionsBusy = false;
             }
+        },
+        async retryAllMessages() {
+            this.showRetryAllModal = false;
+            this.messageActionsBusy = true;
+            const transportName = this.browseTransport.name;
+            try {
+                // One request handles a limited number of messages. Ask again while
+                // messages remain and the previous request still made progress. A
+                // failed message does not stop the run; the first error is shown at
+                // the end.
+                let retried = 0;
+                let firstError = null;
+                let result;
+                do {
+                    result =
+                        await this.froshToolsService.retryAllQueueMessages(
+                            transportName
+                        );
+                    retried += result.retried;
+                    firstError ??= result.error ?? null;
+                } while (result.complete === false && result.retried > 0);
+
+                if (retried > 0 || !firstError) {
+                    const complete = result.complete !== false;
+                    this[
+                        complete
+                            ? 'createNotificationSuccess'
+                            : 'createNotificationInfo'
+                    ]({
+                        message: this.$t(
+                            complete
+                                ? 'frosh-tools.tabs.queue.browse.retryAllSuccess'
+                                : 'frosh-tools.tabs.queue.browse.retryAllIncomplete',
+                            { count: retried }
+                        ),
+                    });
+                }
+
+                if (firstError) {
+                    this.createNotificationError({ message: firstError });
+                }
+            } catch (error) {
+                this.createNotificationError({
+                    message: error?.response?.data?.error ?? error.message,
+                });
+            } finally {
+                this.messageActionsBusy = false;
+            }
+            // Refresh also after errors: retryAll may have moved part of the messages.
+            await this.afterMessageAction();
         },
         async afterMessageAction() {
             await Promise.all([this.fetchMessages(), this.refreshTransports()]);
