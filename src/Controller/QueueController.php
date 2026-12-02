@@ -24,6 +24,12 @@ use Symfony\Component\Routing\Attribute\Route;
 class QueueController extends AbstractController
 {
     /**
+     * Messages one retry-all request looks at, so a huge failure transport cannot exhaust
+     * the memory or time of the request. The administration asks again for the rest.
+     */
+    private const RETRY_ALL_LIMIT = 1000;
+
+    /**
      * @param ServiceLocator<ReceiverInterface> $transportLocator
      */
     public function __construct(
@@ -92,12 +98,12 @@ class QueueController extends AbstractController
         }
 
         try {
-            $retried = $adapter->retryAll();
+            $result = $adapter->retryAll(self::RETRY_ALL_LIMIT);
         } catch (\Throwable $e) {
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
-        return new JsonResponse(['retried' => $retried]);
+        return new JsonResponse($result);
     }
 
     #[Route(path: '/queue/transport/{name}/messages/{id}', name: 'api.frosh.tools.queue.message.delete', requirements: ['id' => '.+'], defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['DELETE'])]

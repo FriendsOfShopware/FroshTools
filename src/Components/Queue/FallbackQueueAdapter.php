@@ -85,7 +85,7 @@ class FallbackQueueAdapter implements QueueAdapter
         throw new \RuntimeException(\sprintf('The transport "%s" does not support retrying messages', $this->name));
     }
 
-    public function retryAll(): int
+    public function retryAll(int $limit): array
     {
         throw new \RuntimeException(\sprintf('The transport "%s" does not support retrying messages', $this->name));
     }

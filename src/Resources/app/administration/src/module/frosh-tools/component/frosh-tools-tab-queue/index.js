@@ -204,19 +204,35 @@ Component.register('frosh-tools-tab-queue', {
         async retryAllMessages() {
             this.showRetryAllModal = false;
             this.messageActionsBusy = true;
+            const transportName = this.browseTransport.name;
             try {
-                const result =
-                    await this.froshToolsService.retryAllQueueMessages(
-                        this.browseTransport.name
-                    );
-                this.createNotificationSuccess({
-                    message: this.$t(
-                        'frosh-tools.tabs.queue.browse.retryAllSuccess',
-                        {
-                            count: result?.retried ?? 0,
-                        }
-                    ),
-                });
+                // One request handles a limited number of messages. Ask again while
+                // messages remain and the previous request still made progress.
+                let retried = 0;
+                let result;
+                do {
+                    result =
+                        await this.froshToolsService.retryAllQueueMessages(
+                            transportName
+                        );
+                    retried += result?.retried ?? 0;
+                } while (result?.complete === false && result.retried > 0);
+
+                if (result?.complete === false) {
+                    this.createNotificationInfo({
+                        message: this.$t(
+                            'frosh-tools.tabs.queue.browse.retryAllIncomplete',
+                            { count: retried }
+                        ),
+                    });
+                } else {
+                    this.createNotificationSuccess({
+                        message: this.$t(
+                            'frosh-tools.tabs.queue.browse.retryAllSuccess',
+                            { count: retried }
+                        ),
+                    });
+                }
             } catch (error) {
                 this.createNotificationError({
                     message: error?.response?.data?.error ?? error.message,

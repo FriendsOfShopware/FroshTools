@@ -127,6 +127,49 @@ describe('frosh-tools-tab-queue', () => {
         expect(service.getQueueTransports).toHaveBeenCalledTimes(2);
     });
 
+    it('asks again until retry all has handled every message', async () => {
+        const failedTransport = { ...TRANSPORTS[0], retryable: true };
+        const service = createService({
+            retryAllQueueMessages: vi
+                .fn()
+                .mockResolvedValueOnce({ retried: 1000, complete: false })
+                .mockResolvedValueOnce({ retried: 5, complete: true }),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+        const notifySuccess = vi.spyOn(wrapper.vm, 'createNotificationSuccess');
+
+        wrapper.vm.openBrowseModal(failedTransport);
+        await wrapper.vm.retryAllMessages();
+
+        expect(service.retryAllQueueMessages).toHaveBeenCalledTimes(2);
+        expect(notifySuccess).toHaveBeenCalledWith({
+            message: 'Messages sent back to their original transport: 1005',
+        });
+    });
+
+    it('stops asking when a retry all request makes no progress', async () => {
+        const failedTransport = { ...TRANSPORTS[0], retryable: true };
+        const service = createService({
+            retryAllQueueMessages: vi
+                .fn()
+                .mockResolvedValueOnce({ retried: 1000, complete: false })
+                .mockResolvedValue({ retried: 0, complete: false }),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+        const notifyInfo = vi.spyOn(wrapper.vm, 'createNotificationInfo');
+
+        wrapper.vm.openBrowseModal(failedTransport);
+        await wrapper.vm.retryAllMessages();
+
+        expect(service.retryAllQueueMessages).toHaveBeenCalledTimes(2);
+        expect(notifyInfo).toHaveBeenCalledWith({
+            message:
+                'Messages sent back to their original transport: 1000. Some messages were not checked and are still in the transport.',
+        });
+    });
+
     it('hides retry all for non-retryable transports and without update privileges', async () => {
         const wrapper = await createWrapper();
         await flushPromises();

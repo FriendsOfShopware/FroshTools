@@ -106,10 +106,11 @@ class ListableQueueAdapter implements QueueAdapter
         $this->retryEnvelope($envelope, $failureStamp);
     }
 
-    public function retryAll(): int
+    public function retryAll(int $limit): array
     {
         $firstError = null;
         $retried = 0;
+        $complete = true;
         // Every message gets one attempt. Skipped and failed messages can stay in the transport
         // and are listed first again, so each listing must reach past them. It at least doubles
         // their number: at least half of every listing is new, which keeps the total number of
@@ -118,16 +119,24 @@ class ListableQueueAdapter implements QueueAdapter
         $leftInTransport = 0;
 
         do {
-            $limit = max(self::BATCH_SIZE, 2 * $leftInTransport);
+            $window = max(self::BATCH_SIZE, 2 * $leftInTransport);
             $listed = 0;
             $visitedInBatch = 0;
-            foreach ($this->transport->all($limit) as $envelope) {
+            foreach ($this->transport->all($window) as $envelope) {
                 ++$listed;
 
                 $key = $this->getVisitKey($envelope);
                 if (isset($visited[$key])) {
                     continue;
                 }
+
+                // Bound memory and duration of one request; the caller retries the rest later.
+                if (\count($visited) >= $limit) {
+                    $complete = false;
+
+                    break 2;
+                }
+
                 $visited[$key] = true;
                 ++$visitedInBatch;
 
@@ -147,13 +156,13 @@ class ListableQueueAdapter implements QueueAdapter
                 }
             }
             // Stop when the transport is exhausted or a listing contained no new message.
-        } while ($listed === $limit && $visitedInBatch > 0);
+        } while ($listed === $window && $visitedInBatch > 0);
 
         if ($firstError !== null) {
             throw $firstError;
         }
 
-        return $retried;
+        return ['retried' => $retried, 'complete' => $complete];
     }
 
     public function supportsPurge(): bool
