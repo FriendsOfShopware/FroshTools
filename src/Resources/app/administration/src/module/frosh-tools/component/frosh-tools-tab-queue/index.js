@@ -31,6 +31,7 @@ Component.register('frosh-tools-tab-queue', {
             browseError: null,
             expandedMessages: {},
             messageActionsBusy: false,
+            showRetryAllModal: false,
         };
     },
 
@@ -52,6 +53,17 @@ Component.register('frosh-tools-tab-queue', {
 
         canUpdate() {
             return this.acl.can(PRIVILEGE.QUEUE_UPDATE);
+        },
+
+        canRetryAll() {
+            return this.canUpdate && this.browseTransport?.retryable === true;
+        },
+
+        isBrowseTransportEmpty() {
+            return (
+                this.browseTransport?.size === 0 ||
+                this.browseMessages?.length === 0
+            );
         },
     },
 
@@ -185,6 +197,32 @@ Component.register('frosh-tools-tab-queue', {
             } finally {
                 this.messageActionsBusy = false;
             }
+        },
+        async retryAllMessages() {
+            this.showRetryAllModal = false;
+            this.messageActionsBusy = true;
+            try {
+                const result =
+                    await this.froshToolsService.retryAllQueueMessages(
+                        this.browseTransport.name
+                    );
+                this.createNotificationSuccess({
+                    message: this.$t(
+                        'frosh-tools.tabs.queue.browse.retryAllSuccess',
+                        {
+                            count: result?.retried ?? 0,
+                        }
+                    ),
+                });
+            } catch (error) {
+                this.createNotificationError({
+                    message: error?.response?.data?.error ?? error.message,
+                });
+            } finally {
+                this.messageActionsBusy = false;
+            }
+            // Refresh also after errors: retryAll may have moved part of the messages.
+            await this.afterMessageAction();
         },
         async afterMessageAction() {
             await Promise.all([this.fetchMessages(), this.refreshTransports()]);

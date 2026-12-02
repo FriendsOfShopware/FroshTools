@@ -79,6 +79,27 @@ class QueueController extends AbstractController
         return $this->executeMessageAction(static fn () => $adapter->retryMessage($id));
     }
 
+    #[Route(path: '/queue/transport/{name}/retry-all', name: 'api.frosh.tools.queue.transport.retry_all', defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['POST'])]
+    public function retryAllMessages(string $name): JsonResponse
+    {
+        $adapter = $this->queueRegistry->has($name) ? $this->queueRegistry->get($name) : null;
+        if ($adapter === null) {
+            return new JsonResponse(['error' => \sprintf('Unknown transport "%s"', $name)], Response::HTTP_NOT_FOUND);
+        }
+
+        if (!$adapter->supportsRetry()) {
+            return new JsonResponse(['error' => \sprintf('The transport "%s" does not support retrying messages', $name)], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $retried = $adapter->retryAll();
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return new JsonResponse(['retried' => $retried]);
+    }
+
     #[Route(path: '/queue/transport/{name}/messages/{id}', name: 'api.frosh.tools.queue.message.delete', requirements: ['id' => '.+'], defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['DELETE'])]
     public function deleteMessage(string $name, string $id): JsonResponse
     {

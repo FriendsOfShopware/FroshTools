@@ -58,6 +58,96 @@ class ListableQueueAdapterTest extends TestCase
         (new ListableQueueAdapter('failed', $transport, $bus))->retryMessage('42');
     }
 
+    public function testRetryAllDispatchesFailedMessagesToTheirOriginalTransport(): void
+    {
+        $asyncEnvelope = new Envelope((object) ['id' => 1], [new SentToFailureTransportStamp('async')]);
+        $lowPriorityEnvelope = new Envelope((object) ['id' => 2], [new SentToFailureTransportStamp('low_priority')]);
+        $notFailedEnvelope = new Envelope((object) ['id' => 3]);
+        $rejected = [];
+        $dispatched = [];
+
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->method('all')->willReturn([$asyncEnvelope, $lowPriorityEnvelope, $notFailedEnvelope]);
+        $transport->method('reject')->willReturnCallback(static function (Envelope $envelope) use (&$rejected): void {
+            $rejected[] = $envelope;
+        });
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->method('dispatch')->willReturnCallback(static function (Envelope $envelope) use (&$dispatched): Envelope {
+            $dispatched[] = [$envelope->getMessage(), $envelope->last(TransportNamesStamp::class)?->getTransportNames()];
+
+            return $envelope;
+        });
+
+        $retried = (new ListableQueueAdapter('failed', $transport, $bus))->retryAll();
+
+        static::assertSame(2, $retried);
+        static::assertSame([$asyncEnvelope, $lowPriorityEnvelope], $rejected);
+        static::assertSame([
+            [$asyncEnvelope->getMessage(), ['async']],
+            [$lowPriorityEnvelope->getMessage(), ['low_priority']],
+        ], $dispatched);
+    }
+
+    public function testRetryAllProcessesAllBatches(): void
+    {
+        $firstBatch = array_map(static fn (int $index) => new Envelope((object) ['id' => $index], [new SentToFailureTransportStamp('async')]), range(1, 100));
+        $secondBatch = [new Envelope((object) ['id' => 101], [new SentToFailureTransportStamp('async')])];
+
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->expects($this->exactly(2))->method('all')->willReturnOnConsecutiveCalls($firstBatch, $secondBatch);
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->exactly(101))->method('dispatch')->willReturnArgument(0);
+
+        static::assertSame(101, (new ListableQueueAdapter('failed', $transport, $bus))->retryAll());
+    }
+
+    public function testRetryAllStopsWhenABatchContainsNoFailedMessages(): void
+    {
+        $batch = array_map(static fn (int $index) => new Envelope((object) ['id' => $index]), range(1, 100));
+
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->expects($this->once())->method('all')->willReturn($batch);
+        $transport->expects($this->never())->method('reject');
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->never())->method('dispatch');
+
+        static::assertSame(0, (new ListableQueueAdapter('failed', $transport, $bus))->retryAll());
+    }
+
+    public function testRetryAllContinuesAfterRejectFailureAndRethrows(): void
+    {
+        $brokenEnvelope = new Envelope((object) ['id' => 1], [new SentToFailureTransportStamp('async')]);
+        $okEnvelope = new Envelope((object) ['id' => 2], [new SentToFailureTransportStamp('async')]);
+        $error = new \RuntimeException('Message was consumed concurrently');
+        $dispatched = [];
+
+        $transport = $this->createMock(ListableReceiverInterface::class);
+        $transport->method('all')->willReturn([$brokenEnvelope, $okEnvelope]);
+        $transport->method('reject')->willReturnCallback(static function (Envelope $envelope) use ($brokenEnvelope, $error): void {
+            if ($envelope === $brokenEnvelope) {
+                throw $error;
+            }
+        });
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->method('dispatch')->willReturnCallback(static function (Envelope $envelope) use (&$dispatched): Envelope {
+            $dispatched[] = $envelope->getMessage();
+
+            return $envelope;
+        });
+
+        $this->expectExceptionObject($error);
+
+        try {
+            (new ListableQueueAdapter('failed', $transport, $bus))->retryAll();
+        } finally {
+            static::assertSame([$okEnvelope->getMessage()], $dispatched);
+        }
+    }
+
     public function testPurgeContinuesAfterConcurrentRemoval(): void
     {
         $firstBatch = array_map(static fn (int $index) => new Envelope((object) ['id' => $index]), range(1, 100));

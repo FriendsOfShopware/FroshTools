@@ -28,6 +28,7 @@ function createService(overrides = {}) {
             messages: [{ id: 'msg-1', class: 'App\\Message\\Ping' }],
         }),
         retryQueueMessage: vi.fn().mockResolvedValue({}),
+        retryAllQueueMessages: vi.fn().mockResolvedValue({ retried: 3 }),
         deleteQueueMessage: vi.fn().mockResolvedValue({}),
         purgeQueueTransport: vi.fn().mockResolvedValue({}),
         resetQueue: vi.fn().mockResolvedValue({}),
@@ -92,6 +93,96 @@ describe('frosh-tools-tab-queue', () => {
             'async',
             'msg-1'
         );
+    });
+
+    it('retries all messages of a retryable transport after confirmation', async () => {
+        const failedTransport = {
+            name: 'failed',
+            type: 'doctrine',
+            size: 3,
+            browsable: true,
+            retryable: true,
+        };
+        const service = createService({
+            getQueueTransports: vi.fn().mockResolvedValue([failedTransport]),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+
+        wrapper.vm.openBrowseModal(failedTransport);
+        await flushPromises();
+
+        expect(wrapper.vm.canRetryAll).toBe(true);
+        expect(wrapper.find('.frosh-tab-queue__retry-all-btn').exists()).toBe(
+            true
+        );
+
+        wrapper.vm.showRetryAllModal = true;
+        await wrapper.vm.retryAllMessages();
+        await flushPromises();
+
+        expect(service.retryAllQueueMessages).toHaveBeenCalledWith('failed');
+        expect(wrapper.vm.showRetryAllModal).toBe(false);
+        expect(service.getQueueMessages).toHaveBeenCalledTimes(2);
+        expect(service.getQueueTransports).toHaveBeenCalledTimes(2);
+    });
+
+    it('hides retry all for non-retryable transports and without update privileges', async () => {
+        const wrapper = await createWrapper();
+        await flushPromises();
+
+        wrapper.vm.openBrowseModal({ ...TRANSPORTS[0], retryable: false });
+        expect(wrapper.vm.canRetryAll).toBe(false);
+
+        const readOnly = await createWrapper({ canUpdate: false });
+        await flushPromises();
+        readOnly.vm.openBrowseModal({ ...TRANSPORTS[0], retryable: true });
+        expect(readOnly.vm.canRetryAll).toBe(false);
+    });
+
+    it('disables retry all when the transport is empty', async () => {
+        const emptyTransport = {
+            name: 'failed',
+            type: 'doctrine',
+            size: 0,
+            browsable: true,
+            retryable: true,
+        };
+        const service = createService({
+            getQueueTransports: vi.fn().mockResolvedValue([emptyTransport]),
+            getQueueMessages: vi.fn().mockResolvedValue({ messages: [] }),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+
+        wrapper.vm.openBrowseModal(emptyTransport);
+        await flushPromises();
+
+        expect(wrapper.vm.canRetryAll).toBe(true);
+        expect(wrapper.vm.isBrowseTransportEmpty).toBe(true);
+        expect(
+            wrapper
+                .find('.frosh-tab-queue__retry-all-btn')
+                .attributes('disabled')
+        ).toBeDefined();
+    });
+
+    it('treats a transport with unknown size but no fetched messages as empty', async () => {
+        const service = createService({
+            getQueueMessages: vi.fn().mockResolvedValue({ messages: [] }),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+
+        wrapper.vm.openBrowseModal({
+            ...TRANSPORTS[0],
+            size: null,
+            retryable: true,
+        });
+        expect(wrapper.vm.isBrowseTransportEmpty).toBe(false);
+
+        await flushPromises();
+        expect(wrapper.vm.isBrowseTransportEmpty).toBe(true);
     });
 
     it('does not open the browse modal for non-browsable transports', async () => {

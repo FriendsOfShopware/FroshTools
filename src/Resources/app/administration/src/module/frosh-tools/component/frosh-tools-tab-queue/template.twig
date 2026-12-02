@@ -196,6 +196,15 @@
                 >
                     {{ $t('frosh-tools.tabs.queue.browse.fetch') }}
                 </ft-button>
+                <ft-button
+                    v-if="canRetryAll"
+                    icon="play"
+                    class="frosh-tab-queue__retry-all-btn"
+                    :disabled="browseLoading || messageActionsBusy || isBrowseTransportEmpty"
+                    @click="showRetryAllModal = true"
+                >
+                    {{ $t('frosh-tools.tabs.queue.browse.retryAll') }}
+                </ft-button>
             </div>
             <span
                 v-if="browseTransport.requeuesOnBrowse"
@@ -325,6 +334,26 @@
         <template #footer>
             <ft-button @click="closeBrowseModal">
                 {{ $t('global.default.close') }}
+            </ft-button>
+        </template>
+    </ft-modal>
+    <ft-modal
+        v-if="showRetryAllModal && browseTransport"
+        :title="$t('frosh-tools.tabs.queue.browse.retryAllModal.title', { name: browseTransport.name })"
+        variant="small"
+        @close="showRetryAllModal = false"
+    >
+        {{ $t('frosh-tools.tabs.queue.browse.retryAllModal.description', { name: browseTransport.name, count: browseTransport.size ?? '?' }) }}
+        <template #footer>
+            <ft-button @click="showRetryAllModal = false">
+                {{ $t('global.default.cancel') }}
+            </ft-button>
+            <ft-button
+                variant="primary"
+                icon="play"
+                @click="retryAllMessages"
+            >
+                {{ $t('frosh-tools.tabs.queue.browse.retryAll') }}
             </ft-button>
         </template>
     </ft-modal>

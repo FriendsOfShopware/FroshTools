@@ -111,6 +111,11 @@ class RedisQueueAdapter implements QueueAdapter
         throw new \RuntimeException(\sprintf('The transport "%s" does not support retrying messages', $this->name));
     }
 
+    public function retryAll(): int
+    {
+        throw new \RuntimeException(\sprintf('The transport "%s" does not support retrying messages', $this->name));
+    }
+
     public function supportsPurge(): bool
     {
         return true;

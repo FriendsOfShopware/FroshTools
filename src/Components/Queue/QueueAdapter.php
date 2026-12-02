@@ -48,6 +48,14 @@ interface QueueAdapter
 
     public function retryMessage(string $id): void;
 
+    /**
+     * Re-dispatches every failed message of this transport to its original transport.
+     * Messages without a SentToFailureTransportStamp stay untouched.
+     *
+     * @return int number of retried messages
+     */
+    public function retryAll(): int;
+
     public function supportsPurge(): bool;
 
     public function purge(): void;

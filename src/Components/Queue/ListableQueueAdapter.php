@@ -17,7 +17,7 @@ use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
  */
 class ListableQueueAdapter implements QueueAdapter
 {
-    private const PURGE_BATCH_SIZE = 100;
+    private const BATCH_SIZE = 100;
 
     public function __construct(
         private readonly string $name,
@@ -102,15 +102,43 @@ class ListableQueueAdapter implements QueueAdapter
             throw new \RuntimeException(\sprintf('Message "%s" is not a failed message, only failed messages can be retried', $id));
         }
 
-        // Remove the failure copy before dispatching so a failed reject cannot leave two
-        // independently retryable copies of the same message.
-        $this->transport->reject($envelope);
+        $this->retryEnvelope($envelope, $failureStamp);
+    }
 
-        // A fresh envelope on purpose: carrying over stamps like ReceivedStamp would make
-        // the bus handle the message synchronously instead of sending it to the transport
-        $this->bus->dispatch(new Envelope($envelope->getMessage(), [
-            new TransportNamesStamp([$failureStamp->getOriginalReceiverName()]),
-        ]));
+    public function retryAll(): int
+    {
+        $firstError = null;
+        $retriedTotal = 0;
+
+        do {
+            $listed = 0;
+            $retried = 0;
+            foreach ($this->transport->all(self::BATCH_SIZE) as $envelope) {
+                ++$listed;
+
+                $failureStamp = $envelope->last(SentToFailureTransportStamp::class);
+                if ($failureStamp === null) {
+                    continue;
+                }
+
+                try {
+                    $this->retryEnvelope($envelope, $failureStamp);
+                    ++$retried;
+                } catch (\Throwable $e) {
+                    $firstError ??= $e;
+                }
+            }
+
+            $retriedTotal += $retried;
+            // Stop when a batch made no progress: messages that cannot be retried stay in the
+            // transport and would otherwise be listed again forever.
+        } while ($listed === self::BATCH_SIZE && $retried > 0);
+
+        if ($firstError !== null) {
+            throw $firstError;
+        }
+
+        return $retriedTotal;
     }
 
     public function supportsPurge(): bool
@@ -125,7 +153,7 @@ class ListableQueueAdapter implements QueueAdapter
         do {
             $listed = 0;
             $rejected = 0;
-            foreach ($this->transport->all(self::PURGE_BATCH_SIZE) as $envelope) {
+            foreach ($this->transport->all(self::BATCH_SIZE) as $envelope) {
                 ++$listed;
 
                 try {
@@ -135,11 +163,24 @@ class ListableQueueAdapter implements QueueAdapter
                     $firstError ??= $e;
                 }
             }
-        } while ($listed === self::PURGE_BATCH_SIZE && $rejected > 0);
+        } while ($listed === self::BATCH_SIZE && $rejected > 0);
 
         if ($firstError !== null) {
             throw $firstError;
         }
+    }
+
+    private function retryEnvelope(Envelope $envelope, SentToFailureTransportStamp $failureStamp): void
+    {
+        // Remove the failure copy before dispatching so a failed reject cannot leave two
+        // independently retryable copies of the same message.
+        $this->transport->reject($envelope);
+
+        // A fresh envelope on purpose: carrying over stamps like ReceivedStamp would make
+        // the bus handle the message synchronously instead of sending it to the transport
+        $this->bus->dispatch(new Envelope($envelope->getMessage(), [
+            new TransportNamesStamp([$failureStamp->getOriginalReceiverName()]),
+        ]));
     }
 
     private function findEnvelope(string $id): Envelope
