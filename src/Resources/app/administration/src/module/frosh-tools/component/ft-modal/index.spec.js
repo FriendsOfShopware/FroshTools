@@ -148,4 +148,46 @@ describe('ft-modal', () => {
 
         persistent.unmount();
     });
+
+    it('lets only the topmost of stacked dialogs handle the keyboard', async () => {
+        const outer = await createWrapper({
+            props: { title: 'Browse' },
+            slots: {
+                footer: '<button type="button">Retry all</button>',
+            },
+        });
+        const inner = await createWrapper({
+            props: { title: 'Confirm' },
+            slots: {
+                footer: '<button type="button">Cancel</button><button type="button">Confirm</button>',
+            },
+        });
+        await flushPromises();
+
+        const [firstInner] = inner.vm.focusableElements();
+        firstInner.focus();
+
+        const tab = new KeyboardEvent('keydown', {
+            key: 'Tab',
+            bubbles: true,
+            cancelable: true,
+        });
+        document.dispatchEvent(tab);
+
+        // Tab from a middle element is left to the browser.
+        expect(tab.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(firstInner);
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+        expect(inner.emitted('close')).toHaveLength(1);
+        expect(outer.emitted('close')).toBeUndefined();
+
+        inner.unmount();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+        expect(outer.emitted('close')).toHaveLength(1);
+
+        outer.unmount();
+    });
 });
