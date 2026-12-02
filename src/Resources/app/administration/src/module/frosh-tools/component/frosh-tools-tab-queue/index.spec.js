@@ -26,6 +26,7 @@ function createFailedTransport(overrides = {}) {
         ...TRANSPORTS[1],
         browsable: true,
         retryable: true,
+        failureTransport: true,
         ...overrides,
     };
 }
@@ -173,16 +174,23 @@ describe('frosh-tools-tab-queue', () => {
         });
     });
 
-    it('hides retry all for non-retryable transports and without update privileges', async () => {
+    it('shows retry all only on failure transports with update privileges', async () => {
         const wrapper = await createWrapper();
         await flushPromises();
 
-        wrapper.vm.openBrowseModal({ ...TRANSPORTS[0], retryable: false });
+        wrapper.vm.openBrowseModal(createFailedTransport({ retryable: false }));
         expect(wrapper.vm.canRetryAll).toBe(false);
+
+        wrapper.vm.openBrowseModal({ ...TRANSPORTS[0], retryable: true });
+        expect(wrapper.vm.canRetryAll).toBe(false);
+        await flushPromises();
+        expect(wrapper.find('.frosh-tab-queue__retry-all-btn').exists()).toBe(
+            false
+        );
 
         const readOnly = await createWrapper({ canUpdate: false });
         await flushPromises();
-        readOnly.vm.openBrowseModal({ ...TRANSPORTS[0], retryable: true });
+        readOnly.vm.openBrowseModal(createFailedTransport());
         expect(readOnly.vm.canRetryAll).toBe(false);
     });
 

@@ -63,6 +63,7 @@ class QueueController extends AbstractController
                 'requeuesOnBrowse' => $adapter->requeuesOnBrowse(),
                 'removable' => $adapter->supportsRemove(),
                 'retryable' => $adapter->supportsRetry(),
+                'failureTransport' => $this->queueRegistry->isFailureTransport($name),
                 'purgeable' => $adapter->supportsPurge(),
             ];
         }
@@ -93,8 +94,8 @@ class QueueController extends AbstractController
             return new JsonResponse(['error' => \sprintf('Unknown transport "%s"', $name)], Response::HTTP_NOT_FOUND);
         }
 
-        if (!$adapter->supportsRetry()) {
-            return new JsonResponse(['error' => \sprintf('The transport "%s" does not support retrying messages', $name)], Response::HTTP_BAD_REQUEST);
+        if (!$adapter->supportsRetry() || !$this->queueRegistry->isFailureTransport($name)) {
+            return new JsonResponse(['error' => \sprintf('Only failure transports support retrying all messages, "%s" is none', $name)], Response::HTTP_BAD_REQUEST);
         }
 
         return $this->executeMessageAction(static fn () => $adapter->retryAll(self::RETRY_ALL_LIMIT));

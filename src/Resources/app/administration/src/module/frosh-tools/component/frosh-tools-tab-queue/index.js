@@ -56,7 +56,11 @@ Component.register('frosh-tools-tab-queue', {
         },
 
         canRetryAll() {
-            return this.canUpdate && this.browseTransport?.retryable === true;
+            return (
+                this.canUpdate &&
+                this.browseTransport?.retryable === true &&
+                this.browseTransport?.failureTransport === true
+            );
         },
 
         isBrowseTransportEmpty() {
