@@ -74,14 +74,8 @@ tokens, or secret values. IP addresses and account identifiers are personal data
 access and choose a retention period appropriate for your shop.
 
 The daily `frosh_tools.security_activity.cleanup` scheduled task retains 90 days by default.
-Keep scheduled-task and message-queue workers running. Override retention (1–3650 days) in
-`config/packages/frosh_tools.yaml`:
-
-```yaml
-frosh_tools:
-    security_activity:
-        retention_days: 90
-```
+Keep scheduled-task and message-queue workers running. Override retention (1–3650 days) with
+`security_activity.retention_days` in `config/packages/frosh_tools.php`, as shown under Configuration.
 
 Uninstalling with **keep user data** preserves the timeline; removing user data drops its table.
 Shopware's own logging remains available independently.
@@ -236,37 +230,58 @@ After activation, open **Settings → Plugins → Tools** (or search for “Tool
 
 ## Configuration
 
-A check can stay visible as info through the Symfony config below. The current value and the recommendation do not change. The status becomes info and no longer counts as an error or a warning. The reason is required and is shown as a tooltip. The file is the record of who confirmed the check and why. `disabled_checks` still hides the row, and an id listed in both is hidden.
+Shop configuration for this plugin belongs in `config/packages/frosh_tools.php`. During an administration update, Shopware deactivates the plugins and reboots the kernel without them. Symfony still loads every file under `config/packages`. The PHP file below loads this extension only when it is registered. A `frosh_tools.yaml` file cannot do that and aborts the update with `There is no extension able to load the configuration for "frosh_tools"`.
 
-Create `config/packages/frosh_tools.yaml`:
+A check can stay visible as info through `acknowledged_checks`. The current value and the recommendation do not change. The status becomes info and no longer counts as an error or a warning. The reason is required and is shown as a tooltip. The file is the record of who confirmed the check and why. `disabled_checks` still hides the row, and an id listed in both is hidden.
 
-```yaml
-frosh_tools:
-    # Skip specific checkers by id, or keep one visible as info with a required reason.
-    # disabled_checks hides the row. acknowledged_checks leaves the computed value and
-    # recommendation in place, sets the status to info, and shows the reason as a tooltip.
-    # An id listed in both is hidden.
-    checker:
-        disabled_checks: []
-        acknowledged_checks:
-            php-version: "Ubuntu 24.04 revision 8.3.6-0ubuntu0.24.04.13 contains the PHP 8.3.36 security fixes"
+```php
+<?php declare(strict_types=1);
 
-    # Paths that File Checker should not offer to restore
-    file_checker:
-        exclude_files:
-            - vendor/shopware/core/FirstFile.php
-            - vendor/shopware/core/SecondFile.php
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 
-    # Elasticsearch manager: list every index instead of only Shopware prefixes
-    elasticsearch:
-        show_all_indices: false
+/** @var ContainerBuilder $container */
+if (!$container->hasExtension('frosh_tools')) {
+    return;
+}
 
-    # Administration "forgot password" flow (backport of shopware.api.user_recovery.enabled).
-    # It is generally recommended to disable it and reset passwords via
-    # "bin/console user:change-password" when needed. Also useful when passwords
-    # are managed externally, e.g. via SSO.
-    user_recovery:
-        enabled: true
+$container->loadFromExtension('frosh_tools', [
+    // Skip specific checkers by id, or keep one visible as info with a required reason.
+    // disabled_checks hides the row. acknowledged_checks leaves the computed value and
+    // recommendation in place, sets the status to info, and shows the reason as a tooltip.
+    // An id listed in both is hidden.
+    'checker' => [
+        'disabled_checks' => [],
+        'acknowledged_checks' => [
+            'php-version' => 'Ubuntu 24.04 revision 8.3.6-0ubuntu0.24.04.13 contains the PHP 8.3.36 security fixes',
+        ],
+    ],
+
+    // Paths that File Checker should not offer to restore
+    'file_checker' => [
+        'exclude_files' => [
+            'vendor/shopware/core/FirstFile.php',
+            'vendor/shopware/core/SecondFile.php',
+        ],
+    ],
+
+    // Elasticsearch manager: list every index instead of only Shopware prefixes
+    'elasticsearch' => [
+        'show_all_indices' => false,
+    ],
+
+    // Administration "forgot password" flow (backport of shopware.api.user_recovery.enabled).
+    // It is generally recommended to disable it and reset passwords via
+    // "bin/console user:change-password" when needed. Also useful when passwords
+    // are managed externally, e.g. via SSO.
+    'user_recovery' => [
+        'enabled' => true,
+    ],
+
+    // Days to keep security timeline rows. Allowed range is 1–3650.
+    'security_activity' => [
+        'retention_days' => 90,
+    ],
+]);
 ```
 
 Plugin system config (Admin → Extensions → Frosh Tools):
