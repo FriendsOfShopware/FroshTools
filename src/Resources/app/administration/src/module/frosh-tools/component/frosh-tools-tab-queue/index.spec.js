@@ -139,8 +139,16 @@ describe('frosh-tools-tab-queue', () => {
         const service = createService({
             retryAllQueueMessages: vi
                 .fn()
-                .mockResolvedValueOnce({ retried: 1000, complete: false, error: null })
-                .mockResolvedValueOnce({ retried: 5, complete: true, error: null }),
+                .mockResolvedValueOnce({
+                    retried: 1000,
+                    complete: false,
+                    error: null,
+                })
+                .mockResolvedValueOnce({
+                    retried: 5,
+                    complete: true,
+                    error: null,
+                }),
         });
         const wrapper = await createWrapper({ service });
         await flushPromises();
@@ -214,8 +222,16 @@ describe('frosh-tools-tab-queue', () => {
         const service = createService({
             retryAllQueueMessages: vi
                 .fn()
-                .mockResolvedValueOnce({ retried: 1000, complete: false, error: null })
-                .mockResolvedValue({ retried: 0, complete: false, error: null }),
+                .mockResolvedValueOnce({
+                    retried: 1000,
+                    complete: false,
+                    error: null,
+                })
+                .mockResolvedValue({
+                    retried: 0,
+                    complete: false,
+                    error: null,
+                }),
         });
         const wrapper = await createWrapper({ service });
         await flushPromises();
