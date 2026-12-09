@@ -6,6 +6,7 @@ namespace Frosh\Tools\Controller;
 
 use Doctrine\DBAL\Connection;
 use Frosh\Tools\Acl\FroshToolsPrivileges;
+use Frosh\Tools\Components\Queue\FailedMessageRetrier;
 use Frosh\Tools\Components\Queue\QueueRegistry;
 use Frosh\Tools\Components\Queue\WorkerHeartbeatListener;
 use Psr\Cache\CacheItemPoolInterface;
@@ -41,6 +42,7 @@ class QueueController extends AbstractController
         private readonly QueueRegistry $queueRegistry,
         #[Autowire(service: 'cache.object')]
         private readonly CacheItemPoolInterface $objectCache,
+        private readonly FailedMessageRetrier $failedMessageRetrier,
     ) {
     }
 
@@ -89,16 +91,17 @@ class QueueController extends AbstractController
     #[Route(path: '/queue/transport/{name}/retry-all', name: 'api.frosh.tools.queue.transport.retry_all', defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['POST'])]
     public function retryAllMessages(string $name): JsonResponse
     {
-        $adapter = $this->queueRegistry->has($name) ? $this->queueRegistry->get($name) : null;
-        if ($adapter === null) {
+        if (!$this->queueRegistry->has($name)) {
             return new JsonResponse(['error' => \sprintf('Unknown transport "%s"', $name)], Response::HTTP_NOT_FOUND);
         }
 
-        if (!$adapter->supportsRetry() || !$this->queueRegistry->isFailureTransport($name)) {
+        if (!$this->queueRegistry->isFailureTransport($name)) {
             return new JsonResponse(['error' => \sprintf('Only failure transports support retrying all messages, "%s" is none', $name)], Response::HTTP_BAD_REQUEST);
         }
 
-        return $this->executeMessageAction(static fn () => $adapter->retryAll(self::RETRY_ALL_LIMIT));
+        $receiver = $this->transportLocator->get($name);
+
+        return $this->executeMessageAction(fn () => $this->failedMessageRetrier->retryAll($receiver, self::RETRY_ALL_LIMIT));
     }
 
     #[Route(path: '/queue/transport/{name}/messages/{id}', name: 'api.frosh.tools.queue.message.delete', requirements: ['id' => '.+'], defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['DELETE'])]

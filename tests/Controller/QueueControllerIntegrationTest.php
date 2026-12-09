@@ -110,6 +110,14 @@ class QueueControllerIntegrationTest extends IntegrationTestCase
         $this->assertUnknownTransportResponse($response);
     }
 
+    public function testRetryAllMessagesRetriesTheFailureTransport(): void
+    {
+        $response = $this->controller->retryAllMessages('failed');
+
+        static::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        static::assertSame(['retried', 'complete', 'error'], array_keys($this->decodeResponse($response)));
+    }
+
     public function testRetryAllMessagesWithUnknownTransportReturns404(): void
     {
         $response = $this->controller->retryAllMessages('does-not-exist');

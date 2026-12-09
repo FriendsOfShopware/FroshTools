@@ -25,7 +25,6 @@ function createFailedTransport(overrides = {}) {
     return {
         ...TRANSPORTS[1],
         browsable: true,
-        retryable: true,
         failureTransport: true,
         ...overrides,
     };
@@ -38,7 +37,11 @@ function createService(overrides = {}) {
             messages: [{ id: 'msg-1', class: 'App\\Message\\Ping' }],
         }),
         retryQueueMessage: vi.fn().mockResolvedValue({}),
-        retryAllQueueMessages: vi.fn().mockResolvedValue({ retried: 3 }),
+        retryAllQueueMessages: vi.fn().mockResolvedValue({
+            retried: 3,
+            complete: true,
+            error: null,
+        }),
         deleteQueueMessage: vi.fn().mockResolvedValue({}),
         purgeQueueTransport: vi.fn().mockResolvedValue({}),
         resetQueue: vi.fn().mockResolvedValue({}),
@@ -105,7 +108,7 @@ describe('frosh-tools-tab-queue', () => {
         );
     });
 
-    it('retries all messages of a retryable transport after confirmation', async () => {
+    it('retries all messages of a failure transport', async () => {
         const transport = createFailedTransport({ size: 3 });
         const service = createService({
             getQueueTransports: vi.fn().mockResolvedValue([transport]),
@@ -136,8 +139,8 @@ describe('frosh-tools-tab-queue', () => {
         const service = createService({
             retryAllQueueMessages: vi
                 .fn()
-                .mockResolvedValueOnce({ retried: 1000, complete: false })
-                .mockResolvedValueOnce({ retried: 5, complete: true }),
+                .mockResolvedValueOnce({ retried: 1000, complete: false, error: null })
+                .mockResolvedValueOnce({ retried: 5, complete: true, error: null }),
         });
         const wrapper = await createWrapper({ service });
         await flushPromises();
@@ -184,13 +187,35 @@ describe('frosh-tools-tab-queue', () => {
         });
     });
 
+    it('shows only the error when no message could be retried', async () => {
+        const service = createService({
+            retryAllQueueMessages: vi.fn().mockResolvedValue({
+                retried: 0,
+                complete: true,
+                error: 'Unknown transport "removed"',
+            }),
+        });
+        const wrapper = await createWrapper({ service });
+        await flushPromises();
+        const notifySuccess = vi.spyOn(wrapper.vm, 'createNotificationSuccess');
+        const notifyError = vi.spyOn(wrapper.vm, 'createNotificationError');
+
+        wrapper.vm.openBrowseModal(createFailedTransport());
+        await wrapper.vm.retryAllMessages();
+
+        expect(notifySuccess).not.toHaveBeenCalled();
+        expect(notifyError).toHaveBeenCalledWith({
+            message: 'Unknown transport "removed"',
+        });
+    });
+
     it('stops asking when a retry all request makes no progress', async () => {
         const transport = createFailedTransport();
         const service = createService({
             retryAllQueueMessages: vi
                 .fn()
-                .mockResolvedValueOnce({ retried: 1000, complete: false })
-                .mockResolvedValue({ retried: 0, complete: false }),
+                .mockResolvedValueOnce({ retried: 1000, complete: false, error: null })
+                .mockResolvedValue({ retried: 0, complete: false, error: null }),
         });
         const wrapper = await createWrapper({ service });
         await flushPromises();
@@ -210,8 +235,10 @@ describe('frosh-tools-tab-queue', () => {
         const wrapper = await createWrapper();
         await flushPromises();
 
-        wrapper.vm.openBrowseModal(createFailedTransport({ retryable: false }));
-        expect(wrapper.vm.canRetryAll).toBe(false);
+        wrapper.vm.openBrowseModal(
+            createFailedTransport({ type: 'Redis', retryable: false })
+        );
+        expect(wrapper.vm.canRetryAll).toBe(true);
 
         wrapper.vm.openBrowseModal({ ...TRANSPORTS[0], retryable: true });
         expect(wrapper.vm.canRetryAll).toBe(false);
@@ -257,7 +284,6 @@ describe('frosh-tools-tab-queue', () => {
         wrapper.vm.openBrowseModal({
             ...TRANSPORTS[0],
             size: null,
-            retryable: true,
         });
         expect(wrapper.vm.isBrowseTransportEmpty).toBe(false);
 

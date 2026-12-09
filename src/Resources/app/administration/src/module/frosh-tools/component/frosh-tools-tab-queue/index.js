@@ -56,9 +56,10 @@ Component.register('frosh-tools-tab-queue', {
         },
 
         canRetryAll() {
+            // Retry all consumes the transport, so unlike single retries it does not
+            // depend on the transport listing messages.
             return (
                 this.canUpdate &&
-                this.browseTransport?.retryable === true &&
                 this.browseTransport?.failureTransport === true
             );
         },
@@ -223,18 +224,16 @@ Component.register('frosh-tools-tab-queue', {
                             transportName
                         );
                     retried += result.retried;
-                    firstError ??= result.error ?? null;
-                } while (result.complete === false && result.retried > 0);
+                    firstError ??= result.error;
+                } while (!result.complete && result.retried > 0);
 
                 if (retried > 0 || !firstError) {
-                    const complete = result.complete !== false;
-                    this[
-                        complete
-                            ? 'createNotificationSuccess'
-                            : 'createNotificationInfo'
-                    ]({
+                    const notify = result.complete
+                        ? this.createNotificationSuccess
+                        : this.createNotificationInfo;
+                    notify({
                         message: this.$t(
-                            complete
+                            result.complete
                                 ? 'frosh-tools.tabs.queue.browse.retryAllSuccess'
                                 : 'frosh-tools.tabs.queue.browse.retryAllIncomplete',
                             { count: retried }

@@ -174,7 +174,7 @@ describe('ft-modal', () => {
         });
         document.dispatchEvent(tab);
 
-        // Tab from a middle element is left to the browser.
+        // Tab from an element other than the last is left to the browser.
         expect(tab.defaultPrevented).toBe(false);
         expect(document.activeElement).toBe(firstInner);
 
