@@ -327,7 +327,7 @@
                     },
                     "variant-without-options": {
                         "title": "Variants without options",
-                        "description": "These variants have no options at all, usually because they were imported without them or the options were deleted. The variant switcher cannot select them.",
+                        "description": "These variants have no options at all, usually because they were imported without them or the options were deleted. The variant switcher cannot select them. The only variant of a main product is not counted, as there is no other variant to choose between.",
                         "solution": "Delete these variants and generate them again in the variants tab of the main product, or assign their options through the Admin API."
                     },
                     "product-delivery-time-missing": {

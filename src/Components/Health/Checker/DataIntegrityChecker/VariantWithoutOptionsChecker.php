@@ -20,6 +20,11 @@ class VariantWithoutOptionsChecker implements DataIntegrityCheckerInterface, Che
         FROM product p
         WHERE p.version_id = :liveVersionId
           AND p.parent_id IS NOT NULL
+          AND EXISTS (SELECT 1
+                      FROM product sibling
+                      WHERE sibling.parent_id = p.parent_id
+                        AND sibling.version_id = p.version_id
+                        AND sibling.id != p.id)
           AND NOT EXISTS (SELECT 1
                           FROM product_option po
                           WHERE po.product_id = p.id
