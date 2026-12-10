@@ -9,9 +9,14 @@ use Doctrine\DBAL\Connection;
 use Frosh\Tools\Components\Twig\TwigCacheWarmer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Shopware\Core\Framework\Adapter\Twig\HierarchyAwareLoader;
 use Shopware\Core\Framework\Adapter\Twig\NamespaceHierarchy\BundleHierarchyBuilder;
+use Shopware\Core\Framework\Adapter\Twig\NamespaceHierarchy\CurrentNamespaceHierarchy;
+use Shopware\Core\Framework\Adapter\Twig\NamespaceHierarchy\NamespaceHierarchyBuilder;
+use Shopware\Core\Framework\Adapter\Twig\TemplateScopeDetector;
 use Shopware\Core\Framework\Bundle;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Process\Process;
 use Twig\Cache\FilesystemCache;
@@ -56,6 +61,24 @@ class TwigCacheWarmerTest extends TestCase
 
             $kernel = $this->createStub(KernelInterface::class);
             $kernel->method('getBundles')->willReturn($bundles);
+
+            // Build the expected hierarchy with Shopware itself, not the warmer's
+            // sorting or hashing algorithm. Only the unrelated app DB query is stubbed.
+            $connection = $this->createStub(Connection::class);
+            $connection->method('fetchAllAssociativeIndexed')->willReturn([]);
+            $bundleHierarchyBuilder = new BundleHierarchyBuilder($kernel, $connection);
+            $hierarchy = $bundleHierarchyBuilder->buildNamespaceHierarchy([]);
+            static::assertSame(['TestPlugin', 'Storefront'], array_keys($hierarchy));
+
+            // Newer Shopware decorates the Twig loader, so the cache key of a template
+            // depends on the hierarchy the console command builds. Mirror that wiring.
+            if (class_exists(CurrentNamespaceHierarchy::class)) {
+                $loader = new HierarchyAwareLoader($loader, new CurrentNamespaceHierarchy(
+                    new NamespaceHierarchyBuilder([$bundleHierarchyBuilder]),
+                    new TemplateScopeDetector(new RequestStack()),
+                ));
+            }
+
             $cache = new FilesystemCache($directory . '/cache/twig');
             $twig = new Environment($loader, ['cache' => $cache, 'auto_reload' => false]);
             $warmer = new TwigCacheWarmer($twig, new \ArrayObject($templates), $kernel);
@@ -66,13 +89,6 @@ class TwigCacheWarmerTest extends TestCase
                 static::assertFileExists($file);
             }
             static::assertSame($cache, $twig->getCache(false));
-
-            // Build the expected hierarchy with Shopware itself, not the warmer's
-            // sorting or hashing algorithm. Only the unrelated app DB query is stubbed.
-            $connection = $this->createStub(Connection::class);
-            $connection->method('fetchAllAssociativeIndexed')->willReturn([]);
-            $hierarchy = (new BundleHierarchyBuilder($kernel, $connection))->buildNamespaceHierarchy([]);
-            static::assertSame(['TestPlugin', 'Storefront'], array_keys($hierarchy));
 
             $autoloaders = [];
             foreach (array_keys(ClassLoader::getRegisteredLoaders()) as $vendorDirectory) {

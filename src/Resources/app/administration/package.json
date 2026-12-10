@@ -11,8 +11,8 @@
     },
     "dependencies": {
         "diff-match-patch": "^1.0.5",
-        "lucide-static": "^1.80.0",
-        "mermaid": "^12.3.0"
+        "lucide-static": "^1.86.0",
+        "mermaid": "^12.4.1"
     },
     "devDependencies": {
         "@friendsofshopware/vitest-shopware-admin-bridge": "^0.2.2",
