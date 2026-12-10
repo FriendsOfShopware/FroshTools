@@ -165,6 +165,11 @@
                         "description": "Fine-grained cache tagging creates a separate cache tag for every config, snippet and theme config value. With Redis or Varnish this bloats tag storage and makes invalidation more expensive.",
                         "solution": "Disable fine-grained caching."
                     },
+                    "number-range-storage": {
+                        "title": "Number range storage",
+                        "description": "The states of the number ranges (order, customer and document numbers) are stored in MySQL. Every new number locks its row in number_range_state, so these locks become a bottleneck when many orders are placed at the same time. Redis increments the numbers atomically in memory, which removes this load from the database and speeds up order placement under high throughput.",
+                        "solution": "Configure a persistent Redis connection and set the number range storage to Redis. The configuration key depends on the Shopware version, see the recommended value and the example. Then copy the current number range states to Redis with the migrate command from the example, otherwise the number ranges start over and hand out numbers that are already in use. Shopware 6.6.3.0 to 6.7.8.x cannot run this command because it loads only one storage: there, raise the start of every number range above its current number before switching."
+                    },
                     "cache-id": {
                         "title": "Fixed cache id",
                         "description": "No fixed cache id is set. Without it the cache namespace changes on every deployment or cache clear, so caches cannot be reused across deployments or shared between cluster nodes.",
