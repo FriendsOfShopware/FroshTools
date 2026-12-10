@@ -145,6 +145,11 @@
                         "description": "On every request Shopware verifies that the configured APP_URL matches the incoming request. On a correctly configured host this check is redundant and only adds overhead.",
                         "solution": "Disable the external APP_URL check via an environment variable once you are sure APP_URL is configured correctly."
                     },
+                    "env-local-php": {
+                        "title": "Dumped .env file",
+                        "description": "There is no .env.local.php, so the .env files are parsed on every request. A dumped .env.local.php is a plain PHP array that OPcache keeps in memory.",
+                        "solution": "Run \"bin/console dotenv:dump prod\" (or \"bin/console system:setup --dump-env\") during the deployment. Run it again after every change of a .env file, because the .env files are no longer read while .env.local.php exists. In containers, prefer real environment variables."
+                    },
                     "symfony-secrets": {
                         "title": "Disable Symfony Secrets",
                         "description": "Symfony's secrets vault is initialised on every request. If you do not use encrypted Symfony secrets, disabling the vault removes that per-request overhead.",

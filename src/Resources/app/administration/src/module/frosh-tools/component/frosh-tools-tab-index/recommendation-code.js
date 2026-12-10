@@ -15,6 +15,7 @@ export default {
     'cache-compression-method-extension-zstd': 'pecl install zstd',
     'cart-compression-method-extension-zstd': 'pecl install zstd',
     'app-url-check-disabled': 'APP_URL_CHECK_DISABLED=1',
+    'env-local-php': 'bin/console dotenv:dump prod',
     'symfony-secrets':
         '# config/packages/framework.yaml\nframework:\n    secrets:\n        enabled: false',
     mail_variables:
