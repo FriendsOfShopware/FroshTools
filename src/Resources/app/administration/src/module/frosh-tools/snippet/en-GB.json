@@ -248,6 +248,11 @@
                         "description": "Product stream indexing keeps a pre-computed mapping of products to dynamic product groups up to date. On many shops this background work is unnecessary and can be disabled.",
                         "solution": "Disable product stream indexing if you do not depend on the pre-computed mapping."
                     },
+                    "http-cache": {
+                        "title": "HTTP cache",
+                        "description": "The HTTP cache is disabled (SHOPWARE_HTTP_CACHE_ENABLED=0). Every storefront page is then rendered by PHP on every request instead of being served from the cache, which multiplies the server load and the response times.",
+                        "solution": "Set SHOPWARE_HTTP_CACHE_ENABLED=1. With several app servers, additionally put a reverse proxy such as Varnish in front of them."
+                    },
                     "redis-tag-aware": {
                         "title": "HTTP cache (cache.http) Redis adapter should be TagAware",
                         "description": "This check looks at the HTTP cache pool (cache.http) only — not cache.object or other pools. The plain Redis adapter stores cache tags inefficiently; RedisTagAware is optimised for Shopware’s tag-based HTTP cache invalidation. Using plain Redis for cache.object on purpose is fine and will not trigger this warning.",
