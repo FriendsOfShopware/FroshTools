@@ -23,7 +23,7 @@ class SoftDeletedIntegrationCheckerTest extends TestCase
             ->method('fetchOne')
             ->with(
                 static::stringContains('FROM `integration`'),
-                ['threshold' => (new \DateTimeImmutable('2023-01-09 12:00:00', new \DateTimeZone('UTC')))->format(Defaults::STORAGE_DATE_TIME_FORMAT)],
+                ['threshold' => (new \DateTimeImmutable('2023-01-08 12:00:00', new \DateTimeZone('UTC')))->format(Defaults::STORAGE_DATE_TIME_FORMAT)],
             )
             ->willReturn(3);
 
