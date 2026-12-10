@@ -269,7 +269,9 @@ describe('frosh-tools-tab-queue', () => {
         expect(readOnly.vm.canRetryAll).toBe(false);
     });
 
-    it('disables retry all when the transport is empty', async () => {
+    it('keeps retry all enabled when browsing lists no message', async () => {
+        // Browsing leaves out messages that are delivered but not acknowledged,
+        // like a Redis message whose retry failed, while retry all can get them.
         const emptyTransport = createFailedTransport({ size: 0 });
         const service = createService({
             getQueueTransports: vi.fn().mockResolvedValue([emptyTransport]),
@@ -281,56 +283,6 @@ describe('frosh-tools-tab-queue', () => {
         wrapper.vm.openBrowseModal(emptyTransport);
         await flushPromises();
 
-        expect(wrapper.vm.canRetryAll).toBe(true);
-        expect(wrapper.vm.isBrowseTransportEmpty).toBe(true);
-        expect(
-            wrapper
-                .find('.frosh-tab-queue__retry-all-btn')
-                .attributes('disabled')
-        ).toBeDefined();
-    });
-
-    it('treats a transport with unknown size but no fetched messages as empty', async () => {
-        const service = createService({
-            getQueueMessages: vi.fn().mockResolvedValue({ messages: [] }),
-        });
-        const wrapper = await createWrapper({ service });
-        await flushPromises();
-
-        wrapper.vm.openBrowseModal({
-            ...TRANSPORTS[0],
-            size: null,
-        });
-        expect(wrapper.vm.isBrowseTransportEmpty).toBe(false);
-
-        await flushPromises();
-        expect(wrapper.vm.isBrowseTransportEmpty).toBe(true);
-    });
-
-    it('enables retry all when a fetch finds messages in a transport counted as empty', async () => {
-        const emptyTransport = createFailedTransport({ size: 0 });
-        const getQueueMessages = vi
-            .fn()
-            .mockResolvedValueOnce({ messages: [] })
-            .mockResolvedValue({
-                messages: [{ id: 'msg-1', class: 'App\\Message\\Ping' }],
-            });
-        const service = createService({
-            getQueueTransports: vi.fn().mockResolvedValue([emptyTransport]),
-            getQueueMessages,
-        });
-        const wrapper = await createWrapper({ service });
-        await flushPromises();
-
-        wrapper.vm.openBrowseModal(emptyTransport);
-        await flushPromises();
-        expect(wrapper.vm.isBrowseTransportEmpty).toBe(true);
-
-        await wrapper.vm.fetchMessages();
-        await flushPromises();
-
-        expect(wrapper.vm.browseTransport.size).toBe(0);
-        expect(wrapper.vm.isBrowseTransportEmpty).toBe(false);
         expect(
             wrapper
                 .find('.frosh-tab-queue__retry-all-btn')

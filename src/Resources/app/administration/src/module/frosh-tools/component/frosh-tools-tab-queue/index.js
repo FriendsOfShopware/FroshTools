@@ -63,16 +63,6 @@ Component.register('frosh-tools-tab-queue', {
                 this.browseTransport?.failureTransport === true
             );
         },
-
-        isBrowseTransportEmpty() {
-            // Fetched messages are newer than the transport size, which only
-            // refreshes after message actions.
-            if (Array.isArray(this.browseMessages)) {
-                return this.browseMessages.length === 0;
-            }
-
-            return this.browseTransport?.size === 0;
-        },
     },
 
     methods: {

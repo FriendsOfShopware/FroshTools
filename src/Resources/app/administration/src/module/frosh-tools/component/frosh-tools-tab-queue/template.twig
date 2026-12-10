@@ -200,7 +200,7 @@
                     v-if="canRetryAll"
                     icon="play"
                     class="frosh-tab-queue__retry-all-btn"
-                    :disabled="browseLoading || messageActionsBusy || isBrowseTransportEmpty"
+                    :disabled="browseLoading || messageActionsBusy"
                     @click="showRetryAllModal = true"
                 >
                     {{ $t('frosh-tools.tabs.queue.browse.retryAll') }}
