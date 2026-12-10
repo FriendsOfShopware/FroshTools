@@ -178,7 +178,7 @@
                     "cart-storage": {
                         "title": "Cart storage",
                         "description": "Carts are stored in MySQL. The cart is written on every request, even when nothing changed, so large carts (many line items or extensions) make these writes slow. Redis handles this much better. Use a persistent Redis instance separate from the cache instance, with the eviction policy volatile-lru.",
-                        "solution": "Configure a Redis connection and set the cart storage type to redis (Shopware < 6.6.8: shopware.cart.redis_url). Then run \"bin/console cart:migrate --from=sql\", otherwise all active carts are lost."
+                        "solution": "Configure a Redis connection and set the cart storage to Redis. The configuration key depends on the Shopware version, see the recommended value and the example. Then run \"bin/console cart:migrate sql\", otherwise all active carts are lost."
                     },
                     "business_logger": {
                         "title": "BusinessEventHandler logging",

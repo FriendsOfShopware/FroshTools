@@ -178,7 +178,7 @@
                     "cart-storage": {
                         "title": "Warenkorb-Speicher",
                         "description": "Warenkörbe werden in MySQL gespeichert. Der Warenkorb wird bei jedem Request geschrieben, auch wenn sich nichts geändert hat. Bei großen Warenkörben (viele Positionen oder Erweiterungen) werden diese Schreibvorgänge langsam. Redis kann das deutlich besser. Nutzen Sie eine persistente Redis-Instanz getrennt von der Cache-Instanz, mit der Eviction-Policy volatile-lru.",
-                        "solution": "Konfigurieren Sie eine Redis-Verbindung und setzen Sie den Warenkorb-Speicher auf redis (Shopware < 6.6.8: shopware.cart.redis_url). Führen Sie danach \"bin/console cart:migrate --from=sql\" aus, sonst gehen alle aktiven Warenkörbe verloren."
+                        "solution": "Konfigurieren Sie eine Redis-Verbindung und stellen Sie den Warenkorb-Speicher auf Redis um. Der Konfigurationsschlüssel hängt von der Shopware-Version ab, siehe empfohlener Wert und Beispiel. Führen Sie danach \"bin/console cart:migrate sql\" aus, sonst gehen alle aktiven Warenkörbe verloren."
                     },
                     "business_logger": {
                         "title": "Logging des BusinessEventHandler",

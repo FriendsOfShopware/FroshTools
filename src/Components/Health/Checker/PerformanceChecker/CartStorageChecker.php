@@ -7,6 +7,7 @@ namespace Frosh\Tools\Components\Health\Checker\PerformanceChecker;
 use Frosh\Tools\Components\Health\Checker\CheckerInterface;
 use Frosh\Tools\Components\Health\HealthCollection;
 use Frosh\Tools\Components\Health\SettingsResult;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
@@ -15,10 +16,12 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
  * The cart is written on every request, even when nothing changed. With the default MySQL
  * storage this gets slow for large carts (many line items, many extensions).
  *
- * Container parameters by Shopware version:
- * - 6.6.0 to < 6.6.8: shopware.cart.redis_url (false = MySQL, URL = Redis)
- * - 6.6.8 to 6.6.x: shopware.cart.storage.type, the legacy shopware.cart.redis_url still wins when set
- * - 6.7: shopware.cart.storage.type only
+ * Every supported Shopware version can store carts in Redis, only the configuration differs:
+ * - 6.6.0.0 to 6.6.2.x: shopware.cart.redis_url
+ * - 6.6.3.0 to 6.6.7.x: shopware.cart.storage.type + shopware.cart.storage.config.dsn
+ *   (the legacy shopware.cart.redis_url still wins when set)
+ * - 6.6.8.0 and later: shopware.cart.storage.type + shopware.cart.storage.config.connection
+ *   pointing to a connection in shopware.redis.connections
  */
 class CartStorageChecker implements PerformanceCheckerInterface, CheckerInterface
 {
@@ -26,8 +29,11 @@ class CartStorageChecker implements PerformanceCheckerInterface, CheckerInterfac
 
     private const REDIS_STORAGE = 'redis';
 
-    public function __construct(private readonly ParameterBagInterface $params)
-    {
+    public function __construct(
+        private readonly ParameterBagInterface $params,
+        #[Autowire(param: 'kernel.shopware_version')]
+        private readonly string $shopwareVersion,
+    ) {
     }
 
     public function collect(HealthCollection $collection): void
@@ -55,8 +61,21 @@ class CartStorageChecker implements PerformanceCheckerInterface, CheckerInterfac
                 'cart-storage',
                 'Cart storage',
                 $storageType,
-                self::REDIS_STORAGE,
+                $this->getRecommendation(),
             ),
         );
+    }
+
+    private function getRecommendation(): string
+    {
+        if (\version_compare($this->shopwareVersion, '6.6.3.0', '<')) {
+            return self::REDIS_STORAGE . ' (shopware.cart.redis_url)';
+        }
+
+        if (\version_compare($this->shopwareVersion, '6.6.8.0', '<')) {
+            return self::REDIS_STORAGE . ' (shopware.cart.storage.config.dsn)';
+        }
+
+        return self::REDIS_STORAGE . ' (shopware.cart.storage.config.connection)';
     }
 }
