@@ -175,6 +175,11 @@
                         "description": "Der Increment-Speicher (Benutzeraktivität und Message-Queue-Statistiken) liegt in MySQL, was sehr viele kleine Schreibvorgänge erzeugt. \"array\" oder Redis skalieren deutlich besser.",
                         "solution": "Verlagern Sie den Increment-Speicher nach Redis (oder auf \"array\", wenn er nicht dauerhaft gespeichert werden muss)."
                     },
+                    "cart-storage": {
+                        "title": "Warenkorb-Speicher",
+                        "description": "Warenkörbe werden in MySQL gespeichert. Der Warenkorb wird bei jedem Request geschrieben, auch wenn sich nichts geändert hat. Bei großen Warenkörben (viele Positionen oder Erweiterungen) werden diese Schreibvorgänge langsam. Redis kann das deutlich besser. Nutzen Sie eine persistente Redis-Instanz getrennt von der Cache-Instanz, mit der Eviction-Policy volatile-lru.",
+                        "solution": "Konfigurieren Sie eine Redis-Verbindung und setzen Sie den Warenkorb-Speicher auf redis (Shopware < 6.6.8: shopware.cart.redis_url). Führen Sie danach \"bin/console cart:migrate --from=sql\" aus, sonst gehen alle aktiven Warenkörbe verloren."
+                    },
                     "business_logger": {
                         "title": "Logging des BusinessEventHandler",
                         "description": "Der Business-Event-Handler protokolliert unterhalb des Levels WARNING. In einem stark frequentierten Shop entstehen so viele wenig aussagekräftige Log-Einträge, die zusätzliche I/O-Last und Speicherbedarf verursachen.",
