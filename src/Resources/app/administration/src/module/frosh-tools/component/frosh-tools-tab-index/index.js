@@ -97,7 +97,18 @@ Component.register('frosh-tools-tab-index', {
         },
 
         hasInfo(item) {
-            return Boolean(this.recommendationFor(item));
+            return (
+                Boolean(this.recommendationFor(item)) ||
+                this.showsAffected(item)
+            );
+        },
+
+        showsAffected(item) {
+            return Boolean(
+                item?.hasAffectedEntities &&
+                    item.current &&
+                    item.current !== '0'
+            );
         },
 
         openInfo(item) {
