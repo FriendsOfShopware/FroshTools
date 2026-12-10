@@ -6,8 +6,6 @@ namespace Frosh\Tools\Components\Queue;
 
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
-use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 
@@ -96,21 +94,13 @@ class ListableQueueAdapter implements QueueAdapter
     public function retryMessage(string $id): void
     {
         $envelope = $this->findEnvelope($id);
-
-        $failureStamp = $envelope->last(SentToFailureTransportStamp::class);
-        if ($failureStamp === null) {
-            throw new \RuntimeException(\sprintf('Message "%s" is not a failed message, only failed messages can be retried', $id));
-        }
+        $retryEnvelope = FailedMessageRetrier::createRetryEnvelope($envelope);
 
         // Remove the failure copy before dispatching so a failed reject cannot leave two
         // independently retryable copies of the same message.
         $this->transport->reject($envelope);
 
-        // A fresh envelope on purpose: carrying over stamps like ReceivedStamp would make
-        // the bus handle the message synchronously instead of sending it to the transport
-        $this->bus->dispatch(new Envelope($envelope->getMessage(), [
-            new TransportNamesStamp([$failureStamp->getOriginalReceiverName()]),
-        ]));
+        $this->bus->dispatch($retryEnvelope);
     }
 
     public function supportsPurge(): bool

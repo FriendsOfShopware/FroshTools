@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Frosh\Tools\Components\Queue;
 
+use Frosh\Tools\DependencyInjection\FailureTransportCompilerPass;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -21,11 +22,14 @@ class QueueRegistry
 
     /**
      * @param ServiceLocator<ReceiverInterface> $receiverLocator
+     * @param list<string> $failureTransportNames
      */
     public function __construct(
         #[Autowire(service: 'messenger.receiver_locator')]
         private readonly ServiceLocator $receiverLocator,
         private readonly MessageBusInterface $bus,
+        #[Autowire(param: FailureTransportCompilerPass::PARAMETER)]
+        private readonly array $failureTransportNames = [],
     ) {
     }
 
@@ -62,6 +66,11 @@ class QueueRegistry
     public function has(string $name): bool
     {
         return isset($this->all()[$name]);
+    }
+
+    public function isFailureTransport(string $name): bool
+    {
+        return \in_array($name, $this->failureTransportNames, true);
     }
 
     private function createAdapter(string $name, ReceiverInterface $transport): QueueAdapter

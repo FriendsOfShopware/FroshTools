@@ -12,6 +12,10 @@ const FOCUSABLE_SELECTOR = [
     '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+// Open dialogs, topmost last. Only the topmost one handles the keyboard, so a
+// stacked confirmation does not fight the dialog below it over focus.
+const openModals = [];
+
 Component.register('ft-modal', {
     props: {
         title: { type: String, default: '' },
@@ -28,6 +32,7 @@ Component.register('ft-modal', {
     },
 
     mounted() {
+        openModals.push(this);
         document.addEventListener('keydown', this.onKeydown);
         this.previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
@@ -39,6 +44,7 @@ Component.register('ft-modal', {
     },
 
     unmounted() {
+        openModals.splice(openModals.indexOf(this), 1);
         document.removeEventListener('keydown', this.onKeydown);
         document.body.style.overflow = this.previousOverflow || '';
         this.restorePreviousFocus();
@@ -46,6 +52,10 @@ Component.register('ft-modal', {
 
     methods: {
         onKeydown(event) {
+            if (openModals[openModals.length - 1] !== this) {
+                return;
+            }
+
             if (event.key === 'Escape') {
                 event.stopPropagation();
                 this.close();

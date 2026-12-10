@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Frosh\Tools\Components\ShopmonIntegrationService;
 use Frosh\Tools\DependencyInjection\CacheCompilerPass;
 use Frosh\Tools\DependencyInjection\DisableElasticsearchCompilerPass;
+use Frosh\Tools\DependencyInjection\FailureTransportCompilerPass;
 use Frosh\Tools\DependencyInjection\FroshToolsExtension;
 use Frosh\Tools\DependencyInjection\SymfonyConfigCompilerPass;
 use Shopware\Core\Framework\Api\Acl\Role\AclRoleCollection;
@@ -28,6 +29,7 @@ class FroshTools extends Plugin
         $container->addCompilerPass(new CacheCompilerPass());
         $container->addCompilerPass(new SymfonyConfigCompilerPass());
         $container->addCompilerPass(new DisableElasticsearchCompilerPass());
+        $container->addCompilerPass(new FailureTransportCompilerPass());
     }
 
     public function install(InstallContext $installContext): void

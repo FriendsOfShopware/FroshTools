@@ -593,6 +593,13 @@
                     "failed": "Failed",
                     "retry": "Retry on \"{transport}\"",
                     "retrySuccess": "The message has been dispatched to \"{transport}\" again",
+                    "retryAll": "Retry all",
+                    "retryAllSuccess": "Messages sent back to their original transport: {count}",
+                    "retryAllIncomplete": "Messages sent back to their original transport: {count}. Some messages were not checked and are still in the transport.",
+                    "retryAllModal": {
+                        "title": "Retry all messages in \"{name}\"",
+                        "description": "Messages in \"{name}\": {count}. Every failed message is sent back to the transport it failed on, usually \"async\", and gets processed again by the workers."
+                    },
                     "delete": "Delete",
                     "deleteSuccess": "The message has been deleted"
                 },
