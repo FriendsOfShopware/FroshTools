@@ -243,6 +243,11 @@
                             "solution": "Disable assertions in your production PHP configuration."
                         }
                     },
+                    "partial-listing-data": {
+                        "title": "Reduced product data in listings",
+                        "description": "Product listings load the full product data, including long descriptions, although the default product boxes need only a part of it. Since Shopware 6.7.12 listings can load only the required data plus a shortened description, which reduces the database load and the memory usage. New installations have it enabled; existing shops have to opt in.",
+                        "solution": "Enable \"Load reduced product data in listings\" under Settings > Products, for all sales channels or per sales channel. Only enable it when your theme and extensions do not need further product data in listings."
+                    },
                     "product-stream-indexing": {
                         "title": "Product Stream Indexing",
                         "description": "Product stream indexing keeps a pre-computed mapping of products to dynamic product groups up to date. On many shops this background work is unnecessary and can be disabled.",
