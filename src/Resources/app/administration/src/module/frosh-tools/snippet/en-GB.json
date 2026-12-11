@@ -183,7 +183,7 @@
                     "lock-store": {
                         "title": "Lock store",
                         "description": "Locks are stored locally on the server (e.g. flock, the default). Local locks only work within one server: with several app servers behind a load balancer, locks for scheduled tasks, cache clears, rate limits or the admin worker do not work across them. Scheduled tasks can then be dispatched by several servers and cache clears run in parallel, which repeats expensive work and adds server load. A shared lock store prevents this duplicate work. With a single server this is fine.",
-                        "solution": "When you run several app servers, set LOCK_DSN to a store all servers share, e.g. Redis (Shopware < 6.6.8: framework.lock in config/packages/lock.yaml of your project)."
+                        "solution": "When you run several app servers, set LOCK_DSN to a store all servers share, e.g. one Redis instance that every app server connects to, not a local Redis per server (Shopware < 6.6.8: framework.lock in config/packages/lock.yaml of your project)."
                     },
                     "mail": {
                         "title": "Sending mails over queue",

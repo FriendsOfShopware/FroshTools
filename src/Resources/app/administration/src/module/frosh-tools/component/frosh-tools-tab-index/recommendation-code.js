@@ -28,7 +28,8 @@ export default {
         '# config/packages/shopware.yaml\nshopware:\n    increment:\n        user_activity:\n            type: array\n        message_queue:\n            type: array',
     business_logger:
         '# config/packages/prod/monolog.yaml\nmonolog:\n    handlers:\n        business_event_handler_buffer:\n            level: warning',
-    'lock-store': 'LOCK_DSN="redis://localhost:6379"',
+    'lock-store':
+        '# the same Redis instance for all app servers, not localhost\nLOCK_DSN="redis://shared-redis.internal:6379"',
     mail: "# config/packages/framework.yaml\nframework:\n    messenger:\n        routing:\n            'Symfony\\Component\\Mailer\\Messenger\\SendEmailMessage': async",
     'messenger-auto-setup':
         'MESSENGER_TRANSPORT_DSN="...?auto_setup=false"\n\nbin/console messenger:setup-transports',
