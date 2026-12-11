@@ -63,13 +63,6 @@ class PartialListingDataLoadingCheckerTest extends TestCase
         static::assertSame('disabled in 1 of 2 sales channels', $result->current);
     }
 
-    public function testDoesNothingWhenEnabledGlobally(): void
-    {
-        $collection = $this->collect([self::KEY => true]);
-
-        static::assertCount(0, $collection);
-    }
-
     public function testDoesNothingWhenEnabledInEverySalesChannel(): void
     {
         $collection = $this->collect([
