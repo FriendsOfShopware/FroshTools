@@ -175,6 +175,11 @@
                         "description": "The increment storage (user activity and message-queue statistics) is backed by MySQL, which generates a large number of small writes. Using \"array\" or Redis scales much better.",
                         "solution": "Move the increment storage to Redis (or \"array\" if you do not need it persisted)."
                     },
+                    "cart-storage": {
+                        "title": "Cart storage",
+                        "description": "Carts are stored in MySQL. The cart is written on every request, even when nothing changed, so large carts (many line items or extensions) make these writes slow. Redis handles this much better. Use a persistent Redis instance separate from the cache instance, with the eviction policy volatile-lru.",
+                        "solution": "Configure a Redis connection and set the cart storage to Redis. The configuration key depends on the Shopware version, see the recommended value and the example. Then run \"bin/console cart:migrate sql\", otherwise all active carts are lost."
+                    },
                     "business_logger": {
                         "title": "BusinessEventHandler logging",
                         "description": "The business event handler logs below WARNING level. On a busy shop this writes a large volume of low-value log entries, adding I/O and storage overhead.",
