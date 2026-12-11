@@ -11,7 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Lock\PersistingStoreInterface;
 use Symfony\Component\Lock\Store\FlockStore;
 use Symfony\Component\Lock\Store\InMemoryStore;
-use Symfony\Component\Lock\Store\NullStore;
 use Symfony\Component\Lock\Store\SemaphoreStore;
 
 /**
@@ -25,13 +24,15 @@ use Symfony\Component\Lock\Store\SemaphoreStore;
 class LockStoreChecker implements PerformanceCheckerInterface, CheckerInterface
 {
     /**
-     * @var array<class-string, string>
+     * NullStore is referenced by name: it exists since symfony/lock 7.2 only.
+     *
+     * @var array<string, string>
      */
     private const LOCAL_STORES = [
         FlockStore::class => 'flock',
         SemaphoreStore::class => 'semaphore',
         InMemoryStore::class => 'in-memory',
-        NullStore::class => 'null',
+        'Symfony\\Component\\Lock\\Store\\NullStore' => 'null',
     ];
 
     /**
