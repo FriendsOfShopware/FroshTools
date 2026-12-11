@@ -180,6 +180,11 @@
                         "description": "Der Business-Event-Handler protokolliert unterhalb des Levels WARNING. In einem stark frequentierten Shop entstehen so viele wenig aussagekräftige Log-Einträge, die zusätzliche I/O-Last und Speicherbedarf verursachen.",
                         "solution": "Erhöhen Sie das Log-Level des Business-Event-Handlers in Ihrer Monolog-Konfiguration auf mindestens WARNING."
                     },
+                    "lock-store": {
+                        "title": "Lock-Speicher",
+                        "description": "Locks werden lokal auf dem Server gespeichert (z. B. flock, der Standard). Lokale Locks wirken nur innerhalb eines Servers: Mit mehreren App-Servern hinter einem Load Balancer greifen die Locks für geplante Aufgaben, Cache-Leerungen, Rate Limits oder den Admin-Worker nicht serverübergreifend. Geplante Aufgaben können dann von mehreren Servern angestoßen werden und Cache-Leerungen parallel laufen. Das wiederholt aufwendige Arbeit und erhöht die Serverlast. Ein gemeinsamer Lock-Speicher verhindert diese doppelte Arbeit. Mit nur einem Server ist das unproblematisch.",
+                        "solution": "Wenn Sie mehrere App-Server betreiben, setzen Sie LOCK_DSN auf einen Speicher, den alle Server teilen, z. B. Redis (Shopware < 6.6.8: framework.lock in config/packages/lock.yaml Ihres Projekts)."
+                    },
                     "mail": {
                         "title": "Mailversand über die Warteschlange",
                         "description": "Mails werden synchron während der Anfrage versendet. Der Kunde muss dann auf die Antwort des SMTP-Servers warten. Wird der Mailversand über die Message-Queue geleitet, erfolgt er im Hintergrund.",

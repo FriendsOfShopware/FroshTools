@@ -180,6 +180,11 @@
                         "description": "The business event handler logs below WARNING level. On a busy shop this writes a large volume of low-value log entries, adding I/O and storage overhead.",
                         "solution": "Raise the business event handler log level to at least WARNING via your Monolog configuration."
                     },
+                    "lock-store": {
+                        "title": "Lock store",
+                        "description": "Locks are stored locally on the server (e.g. flock, the default). Local locks only work within one server: with several app servers behind a load balancer, locks for scheduled tasks, cache clears, rate limits or the admin worker do not work across them. Scheduled tasks can then be dispatched by several servers and cache clears run in parallel, which repeats expensive work and adds server load. A shared lock store prevents this duplicate work. With a single server this is fine.",
+                        "solution": "When you run several app servers, set LOCK_DSN to a store all servers share, e.g. Redis (Shopware < 6.6.8: framework.lock in config/packages/lock.yaml of your project)."
+                    },
                     "mail": {
                         "title": "Sending mails over queue",
                         "description": "Mails are sent synchronously during the request. The customer then has to wait for the SMTP server to respond. Routing mail through the message queue sends it in the background.",
