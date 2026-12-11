@@ -44,6 +44,8 @@ export default {
         '; php.ini\nopcache.interned_strings_buffer=20',
     'php.zend.detect_unicode': '; php.ini\nzend.detect_unicode=0',
     'php.zend.realpath_cache_ttl': '; php.ini\nrealpath_cache_ttl=3600',
+    'partial-listing-data':
+        '# Settings > Products > Load reduced product data in listings\nbin/console system:config:set core.listing.partialDataLoading true --json\n\n# for a single sales channel:\nbin/console system:config:set core.listing.partialDataLoading true --json --salesChannelId=<id>',
     'product-stream-indexing':
         '# config/packages/shopware.yaml\nshopware:\n    product_stream:\n        indexing: false',
     'queue.adapter':

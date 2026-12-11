@@ -243,6 +243,11 @@
                             "solution": "Deaktivieren Sie Assertions in der PHP-Konfiguration Ihrer Produktivumgebung."
                         }
                     },
+                    "partial-listing-data": {
+                        "title": "Reduzierte Produktdaten in Listings",
+                        "description": "Produktlistings laden die vollständigen Produktdaten inklusive langer Beschreibungen, obwohl die Standard-Produktboxen nur einen Teil davon brauchen. Seit Shopware 6.7.12 können Listings nur die benötigten Daten und eine gekürzte Beschreibung laden. Das senkt Datenbanklast und Speicherverbrauch. Neue Installationen haben es aktiviert, bestehende Shops müssen es selbst einschalten.",
+                        "solution": "Aktivieren Sie \"Reduzierte Produktdaten in Listings laden\" unter Einstellungen > Produkte, für alle Verkaufskanäle oder je Verkaufskanal. Aktivieren Sie es nur, wenn Theme und Erweiterungen in Listings keine weiteren Produktdaten benötigen."
+                    },
                     "product-stream-indexing": {
                         "title": "Indexierung dynamischer Produktgruppen",
                         "description": "Die Indexierung der Dynamischen Produktgruppen hält eine vorberechnete Zuordnung von Produkten zu Dynamischen Produktgruppen aktuell. In vielen Shops ist diese Hintergrundarbeit unnötig und kann deaktiviert werden.",
