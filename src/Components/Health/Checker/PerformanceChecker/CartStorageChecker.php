@@ -46,10 +46,12 @@ class CartStorageChecker implements PerformanceCheckerInterface, CheckerInterfac
             }
         }
 
-        $storageType = self::DEFAULT_STORAGE;
+        $storageType = $this->params->has('shopware.cart.storage.type')
+            ? $this->params->get('shopware.cart.storage.type')
+            : null;
 
-        if ($this->params->has('shopware.cart.storage.type')) {
-            $storageType = (string) $this->params->get('shopware.cart.storage.type');
+        if (!\is_string($storageType)) {
+            $storageType = self::DEFAULT_STORAGE;
         }
 
         if ($storageType === self::REDIS_STORAGE) {
