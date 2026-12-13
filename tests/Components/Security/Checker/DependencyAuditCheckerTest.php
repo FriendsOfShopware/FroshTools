@@ -7,6 +7,7 @@ namespace Frosh\Tools\Tests\Components\Security\Checker;
 use Frosh\Tools\Components\ComposerAudit\ComposerAuditService;
 use Frosh\Tools\Components\Security\Checker\DependencyAuditChecker;
 use Frosh\Tools\Components\Security\SecurityCollection;
+use Frosh\Tools\Components\Security\SecurityFinding;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -30,7 +31,7 @@ class DependencyAuditCheckerTest extends TestCase
             $advisory['installedSources'] = $sources;
         }
         $service = $this->createStub(ComposerAuditService::class);
-        $service->method('audit')->willReturn(['packages' => 1, 'vulnerable' => 1, 'advisories' => [$advisory]]);
+        $service->method('audit')->willReturn(['packages' => 1, 'vulnerable' => 1, 'advisories' => [$advisory], 'abandoned' => []]);
         $collection = new SecurityCollection();
 
         (new DependencyAuditChecker($service))->collect($collection);
@@ -47,5 +48,34 @@ class DependencyAuditCheckerTest extends TestCase
         yield 'shared version' => [['project', 'shopsy/shopsyklaviyo6'], ' — project root, bundled from shopsy/shopsyklaviyo6'];
         yield 'cached result without sources' => [null, ''];
         yield 'empty sources' => [[], ''];
+    }
+
+    public function testReportsAbandonedPackagesAsInformationalFindings(): void
+    {
+        $service = $this->createStub(ComposerAuditService::class);
+        $service->method('audit')->willReturn([
+            'packages' => 2,
+            'vulnerable' => 0,
+            'advisories' => [],
+            'abandoned' => [
+                ['packageName' => 'swiftmailer/swiftmailer', 'installedVersion' => 'v6.3.0', 'replacement' => 'symfony/mailer'],
+                ['packageName' => 'foo/bar', 'installedVersion' => '1.2.3', 'replacement' => null],
+            ],
+        ]);
+        $collection = new SecurityCollection();
+
+        (new DependencyAuditChecker($service))->collect($collection);
+
+        $abandoned = [];
+        foreach ($collection as $finding) {
+            if ($finding->severity === SecurityFinding::SEVERITY_INFO) {
+                $abandoned[$finding->current] = $finding;
+            }
+        }
+
+        static::assertCount(2, $abandoned);
+        static::assertArrayHasKey('swiftmailer/swiftmailer v6.3.0', $abandoned);
+        static::assertStringContainsString('symfony/mailer', $abandoned['swiftmailer/swiftmailer v6.3.0']->recommended);
+        static::assertArrayHasKey('foo/bar 1.2.3', $abandoned);
     }
 }

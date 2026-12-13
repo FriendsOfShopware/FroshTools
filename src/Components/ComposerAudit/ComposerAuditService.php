@@ -16,7 +16,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class ComposerAuditService
 {
-    public const CACHE_KEY = 'frosh-tools-composer-audit';
+    public const CACHE_KEY = 'frosh-tools-composer-audit-v2';
     public const CACHE_TTL_SECONDS = 3600;
 
     private const PACKAGIST_AUDIT_URL = 'https://packagist.org/api/security-advisories/';
@@ -40,7 +40,7 @@ class ComposerAuditService
     }
 
     /**
-     * @return array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, error?: string, cachedAt?: int}
+     * @return array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, abandoned: list<array<string, mixed>>, error?: string, cachedAt?: int}
      */
     public function audit(bool $forceRefresh = false): array
     {
@@ -56,7 +56,7 @@ class ComposerAuditService
     }
 
     /**
-     * @return array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, error?: string, cachedAt?: int}
+     * @return array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, abandoned: list<array<string, mixed>>, error?: string, cachedAt?: int}
      */
     private function runAudit(): array
     {
@@ -65,11 +65,13 @@ class ComposerAuditService
                 'packages' => 0,
                 'vulnerable' => 0,
                 'advisories' => [],
+                'abandoned' => [],
                 'error' => 'Composer runtime metadata is not available',
                 'cachedAt' => time(),
             ];
         }
 
+        $abandoned = $this->collectAbandonedPackages();
         $packages = $this->collectInstalledPackages();
 
         if ($packages === []) {
@@ -77,6 +79,7 @@ class ComposerAuditService
                 'packages' => 0,
                 'vulnerable' => 0,
                 'advisories' => [],
+                'abandoned' => $abandoned,
                 'cachedAt' => time(),
             ];
         }
@@ -130,6 +133,7 @@ class ComposerAuditService
                 'packages' => \count($packages),
                 'vulnerable' => 0,
                 'advisories' => [],
+                'abandoned' => $abandoned,
                 'error' => \sprintf('Could not contact Packagist: %s', $exception->getMessage()),
                 'cachedAt' => time(),
             ];
@@ -157,6 +161,7 @@ class ComposerAuditService
             'packages' => \count($packages),
             'vulnerable' => \count($vulnerablePackages),
             'advisories' => $advisories,
+            'abandoned' => $abandoned,
             'cachedAt' => time(),
         ];
     }
@@ -180,14 +185,11 @@ class ComposerAuditService
     private function collectInstalledPackages(): array
     {
         $packages = [];
-        $resolvedProjectPath = realpath($this->projectDir);
-        $projectPath = Path::canonicalize($resolvedProjectPath !== false ? $resolvedProjectPath : $this->projectDir);
+        $projectPath = $this->projectPath();
 
         foreach (InstalledVersions::getAllRawData() as $dataset) {
             $rootPackageName = $dataset['root']['name'];
-            $rootPath = $dataset['root']['install_path'];
-            $resolvedRootPath = realpath($rootPath);
-            $rootPath = Path::canonicalize($resolvedRootPath !== false ? $resolvedRootPath : $rootPath);
+            $rootPath = $this->canonicalizePath($dataset['root']['install_path']);
 
             // Dataset order depends on autoloader registration, so identify the project by path.
             $source = $rootPath === $projectPath ? 'project' : $rootPackageName;
@@ -221,6 +223,118 @@ class ComposerAuditService
         }
 
         return $packages;
+    }
+
+    /**
+     * Reads abandoned packages from Composer's installed.json, which is where the
+     * `composer audit` command takes them from as well. The data is per vendor
+     * directory, so plugins that ship their own autoloader are covered too. Each
+     * entry carries `"abandoned": true` or `"abandoned": "<replacement>"`.
+     *
+     * @return list<array{packageName: string, installedVersion: string, replacement: string|null, installedSources: list<string>}>
+     */
+    private function collectAbandonedPackages(): array
+    {
+        $abandoned = [];
+        $projectPath = $this->projectPath();
+        $seenVendorDirs = [];
+
+        foreach (InstalledVersions::getAllRawData() as $dataset) {
+            $rootPath = $this->canonicalizePath($dataset['root']['install_path']);
+            if ($rootPath === '') {
+                continue;
+            }
+
+            $vendorDir = $rootPath . '/vendor';
+            if (isset($seenVendorDirs[$vendorDir])) {
+                continue;
+            }
+            $seenVendorDirs[$vendorDir] = true;
+
+            $installedJsonPath = $vendorDir . '/composer/installed.json';
+            if (!is_file($installedJsonPath)) {
+                continue;
+            }
+
+            $contents = @file_get_contents($installedJsonPath);
+            if ($contents === false) {
+                continue;
+            }
+
+            try {
+                $installed = \json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                continue;
+            }
+
+            if (!\is_array($installed)) {
+                continue;
+            }
+
+            $source = $rootPath === $projectPath ? 'project' : $dataset['root']['name'];
+            if ($source === '' || $source === '__root__') {
+                $source = $rootPath;
+            }
+
+            // Composer 2 wraps the packages in a "packages" key, Composer 1 used a plain list.
+            $installedPackages = $installed['packages'] ?? $installed;
+            if (!\is_array($installedPackages)) {
+                continue;
+            }
+
+            foreach ($installedPackages as $package) {
+                if (!\is_array($package)) {
+                    continue;
+                }
+
+                $abandonedFlag = $package['abandoned'] ?? false;
+                if ($abandonedFlag === false) {
+                    continue;
+                }
+
+                $packageName = $package['name'] ?? null;
+                if (!\is_string($packageName) || $packageName === '') {
+                    continue;
+                }
+
+                $installedVersion = \is_string($package['version'] ?? null) ? $package['version'] : '';
+                $key = $packageName . '@' . $installedVersion;
+
+                if (!isset($abandoned[$key])) {
+                    $abandoned[$key] = [
+                        'packageName' => $packageName,
+                        'installedVersion' => $installedVersion,
+                        'replacement' => \is_string($abandonedFlag) && $abandonedFlag !== '' ? $abandonedFlag : null,
+                        'installedSources' => [],
+                    ];
+                }
+
+                if (!\in_array($source, $abandoned[$key]['installedSources'], true)) {
+                    $abandoned[$key]['installedSources'][] = $source;
+                }
+            }
+        }
+
+        $abandoned = array_values($abandoned);
+        usort($abandoned, static fn (array $a, array $b): int => strcmp($a['packageName'], $b['packageName']));
+
+        return $abandoned;
+    }
+
+    private function projectPath(): string
+    {
+        return $this->canonicalizePath($this->projectDir);
+    }
+
+    private function canonicalizePath(string $path): string
+    {
+        if ($path === '') {
+            return '';
+        }
+
+        $resolved = realpath($path);
+
+        return Path::canonicalize($resolved !== false ? $resolved : $path);
     }
 
     private function hasUpToDateSecurityPlugin(): bool

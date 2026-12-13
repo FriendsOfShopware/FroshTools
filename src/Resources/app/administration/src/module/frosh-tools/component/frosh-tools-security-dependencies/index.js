@@ -17,6 +17,7 @@ Component.register('frosh-tools-security-dependencies', {
                 packages: 0,
                 vulnerable: 0,
                 advisories: [],
+                abandoned: [],
                 error: null,
                 cachedAt: null,
             },
@@ -36,6 +37,14 @@ Component.register('frosh-tools-security-dependencies', {
                 Array.isArray(this.result.advisories) &&
                 this.result.advisories.length > 0
             );
+        },
+        abandoned() {
+            return Array.isArray(this.result.abandoned)
+                ? this.result.abandoned
+                : [];
+        },
+        hasAbandoned() {
+            return this.abandoned.length > 0;
         },
         openAdvisories() {
             return (this.result.advisories || []).filter(
@@ -109,6 +118,7 @@ Component.register('frosh-tools-security-dependencies', {
                     packages: data.packages || 0,
                     vulnerable: data.vulnerable || 0,
                     advisories: data.advisories || [],
+                    abandoned: data.abandoned || [],
                     error: data.error || null,
                     cachedAt: data.cachedAt || null,
                 };
@@ -117,6 +127,7 @@ Component.register('frosh-tools-security-dependencies', {
                     packages: 0,
                     vulnerable: 0,
                     advisories: [],
+                    abandoned: [],
                     error: e?.message || 'Unknown error',
                     cachedAt: null,
                 };

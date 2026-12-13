@@ -146,11 +146,18 @@
             :body="result.error"
         />
         <ft-hero-state
-            v-else-if="!hasAdvisories && !isLoading"
+            v-else-if="!hasAdvisories && !hasAbandoned && !isLoading"
             variant="success"
             icon="check"
             :title="$t('frosh-tools.tabs.composerAudit.allOk')"
             :body="$t('frosh-tools.tabs.composerAudit.scannedPackages', { count: result.packages })"
+        />
+        <ft-hero-state
+            v-else-if="!hasAdvisories && hasAbandoned"
+            variant="warning"
+            icon="alert"
+            :title="$t('frosh-tools.tabs.composerAudit.abandoned.heroTitle', { count: abandoned.length })"
+            :body="$t('frosh-tools.tabs.composerAudit.abandoned.heroBody')"
         />
         <ft-hero-state
             v-else-if="hasOpenAdvisories"
@@ -253,5 +260,58 @@
                 </ul>
             </div>
         </div>
+    </ft-panel>
+    <ft-panel
+        v-if="hasAbandoned"
+        :title="$t('frosh-tools.tabs.composerAudit.abandoned.title')"
+        :count="abandoned.length"
+    >
+        <p class="frosh-security-dependencies__abandoned-intro">
+            {{ $t('frosh-tools.tabs.composerAudit.abandoned.intro') }}
+        </p>
+        <ul class="frosh-security-dependencies__abandoned-list">
+            <li
+                v-for="pkg in abandoned"
+                :key="`${pkg.packageName}@${pkg.installedVersion || ''}`"
+                class="frosh-security-dependencies__abandoned"
+            >
+                <div class="frosh-security-dependencies__abandoned-head">
+                    <ft-pill
+                        variant="warning"
+                        bare
+                    >{{ $t('frosh-tools.tabs.composerAudit.abandoned.badge') }}</ft-pill>
+                    <span
+                        class="ft-mono frosh-security-dependencies__group-name"
+                    >{{ pkg.packageName }}</span>
+                    <span
+                        v-if="pkg.installedVersion"
+                        class="frosh-security-dependencies__group-version ft-mono"
+                    >{{ pkg.installedVersion }}</span>
+                    <span
+                        v-if="pkg.installedSources && pkg.installedSources.length"
+                        class="frosh-security-dependencies__group-sources"
+                    >
+                        <ft-pill
+                            v-for="src in pkg.installedSources"
+                            :key="src"
+                            :variant="src === 'project' ? 'muted' : 'warning'"
+                            bare
+                        >{{ sourceLabel(src) }}</ft-pill>
+                    </span>
+                </div>
+                <div class="frosh-security-dependencies__abandoned-meta">
+                    <template v-if="pkg.replacement">
+                        <strong>
+                            {{ $t('frosh-tools.tabs.composerAudit.abandoned.replacement') }}
+                            :
+                        </strong>
+                        <span class="ft-mono">{{ pkg.replacement }}</span>
+                    </template>
+                    <span v-else>
+                        {{ $t('frosh-tools.tabs.composerAudit.abandoned.noReplacement') }}
+                    </span>
+                </div>
+            </li>
+        </ul>
     </ft-panel>
 </div>

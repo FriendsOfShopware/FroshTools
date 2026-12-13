@@ -44,6 +44,28 @@ class DependencyAuditChecker implements SecurityCheckerInterface
         }
 
         $advisories = $result['advisories'];
+        $abandoned = $result['abandoned'];
+
+        foreach ($abandoned as $package) {
+            $packageName = (string) ($package['packageName'] ?? '');
+            if ($packageName === '') {
+                continue;
+            }
+
+            $installedVersion = isset($package['installedVersion']) ? (string) $package['installedVersion'] : '';
+            $replacement = isset($package['replacement']) ? (string) $package['replacement'] : '';
+
+            $collection->add(new SecurityFinding(
+                self::abandonedFindingId($package),
+                SecurityFinding::CATEGORY_DEPENDENCIES,
+                SecurityFinding::SEVERITY_INFO,
+                'Abandoned package',
+                $installedVersion !== '' ? \sprintf('%s %s', $packageName, $installedVersion) : $packageName,
+                $replacement !== ''
+                    ? \sprintf('Replace with %s, the package no longer receives updates or security fixes', $replacement)
+                    : 'The package no longer receives updates or security fixes',
+            ));
+        }
 
         if ($advisories === []) {
             $collection->add(SecurityFinding::ok(
@@ -104,6 +126,17 @@ class DependencyAuditChecker implements SecurityCheckerInterface
         }
 
         return 'composer-audit-' . md5($packageName . '|' . $installedVersion . '|' . (string) ($advisory['advisoryId'] ?? $title));
+    }
+
+    /**
+     * @param array<string, mixed> $package
+     */
+    public static function abandonedFindingId(array $package): string
+    {
+        $packageName = (string) ($package['packageName'] ?? '');
+        $installedVersion = isset($package['installedVersion']) ? (string) $package['installedVersion'] : '';
+
+        return 'composer-audit-abandoned-' . md5($packageName . '|' . $installedVersion);
     }
 
     private function mapSeverity(string $severity): string
