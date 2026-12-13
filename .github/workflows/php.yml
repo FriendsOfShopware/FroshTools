@@ -38,6 +38,7 @@ jobs:
           extensionName: ${{ github.event.repository.name }}
           shopwareVersion: ${{ matrix.shopware-version }}
           mysqlVersion: ${{ matrix.mysql-version }}
+          allow-insecure-versions: 'true'
           extraRepositories: |-
             {
               "local-plugins": {
@@ -79,6 +80,7 @@ jobs:
         uses: shopware/github-actions/setup-extension@main
         with:
           extensionName: ${{ github.event.repository.name }}
+          allow-insecure-versions: 'true'
           extraRepositories: |-
             {
               "local-plugins": {
