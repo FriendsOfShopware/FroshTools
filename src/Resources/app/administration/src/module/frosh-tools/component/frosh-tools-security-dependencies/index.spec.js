@@ -202,8 +202,7 @@ describe('frosh-tools-security-dependencies', () => {
 
         expect(wrapper.vm.hasAbandoned).toBe(false);
         expect(
-            wrapper
-                .findAll('.frosh-security-dependencies__abandoned')
+            wrapper.findAll('.frosh-security-dependencies__abandoned')
         ).toHaveLength(0);
 
         wrapper.unmount();
