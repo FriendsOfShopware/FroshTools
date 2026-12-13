@@ -48,6 +48,7 @@ export default {
         '# config/packages/shopware.yaml\nshopware:\n    product_stream:\n        indexing: false',
     'queue.adapter':
         'MESSENGER_TRANSPORT_DSN="redis://localhost:6379/messages"',
+    'http-cache': 'SHOPWARE_HTTP_CACHE_ENABLED=1',
     'redis-tag-aware':
         "# config/packages/cache.yaml\nframework:\n    cache:\n        app: cache.adapter.redis_tag_aware\n        default_redis_provider: 'redis://localhost'\n        # optional: keep object cache on plain Redis if you prefer\n        pools:\n            cache.object:\n                adapter: cache.adapter.redis",
 };

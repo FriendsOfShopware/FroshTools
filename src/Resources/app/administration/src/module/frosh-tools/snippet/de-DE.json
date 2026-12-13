@@ -248,6 +248,11 @@
                         "description": "Die Indexierung der Dynamischen Produktgruppen hält eine vorberechnete Zuordnung von Produkten zu Dynamischen Produktgruppen aktuell. In vielen Shops ist diese Hintergrundarbeit unnötig und kann deaktiviert werden.",
                         "solution": "Deaktivieren Sie die Indexierung der Dynamischen Produktgruppen, wenn Sie nicht auf die vorberechnete Zuordnung angewiesen sind."
                     },
+                    "http-cache": {
+                        "title": "HTTP-Cache",
+                        "description": "Der HTTP-Cache ist deaktiviert (SHOPWARE_HTTP_CACHE_ENABLED=0). Jede Storefront-Seite wird dann bei jedem Request von PHP gerendert, statt aus dem Cache ausgeliefert zu werden. Das vervielfacht die Serverlast und die Antwortzeiten.",
+                        "solution": "Setzen Sie SHOPWARE_HTTP_CACHE_ENABLED=1. Bei mehreren App-Servern setzen Sie zusätzlich einen Reverse Proxy wie Varnish davor."
+                    },
                     "redis-tag-aware": {
                         "title": "Redis-Adapter des HTTP-Caches (cache.http) sollte TagAware sein",
                         "description": "Diese Prüfung betrachtet nur den HTTP-Cache-Pool (cache.http) – nicht cache.object oder andere Pools. Der einfache Redis-Adapter speichert Cache-Tags ineffizient. RedisTagAware ist für die tag-basierte Invalidierung des HTTP-Caches in Shopware optimiert. Wird für cache.object bewusst der einfache Redis-Adapter verwendet, ist das in Ordnung und löst diese Warnung nicht aus.",
