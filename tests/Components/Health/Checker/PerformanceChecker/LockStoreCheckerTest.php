@@ -50,6 +50,13 @@ class LockStoreCheckerTest extends TestCase
         static::assertCount(0, $collection);
     }
 
+    public function testDoesNothingWithoutClusterSetup(): void
+    {
+        $collection = $this->collect([new FlockStore()], false);
+
+        static::assertCount(0, $collection);
+    }
+
     public function testDoesNothingWithoutStores(): void
     {
         $collection = $this->collect([]);
@@ -88,10 +95,10 @@ class LockStoreCheckerTest extends TestCase
     /**
      * @param iterable<PersistingStoreInterface> $stores
      */
-    private function collect(iterable $stores): HealthCollection
+    private function collect(iterable $stores, bool $clusterSetup = true): HealthCollection
     {
         $collection = new HealthCollection();
-        (new LockStoreChecker($stores))->collect($collection);
+        (new LockStoreChecker($stores, $clusterSetup))->collect($collection);
 
         return $collection;
     }

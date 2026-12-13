@@ -7,6 +7,7 @@ namespace Frosh\Tools\Components\Health\Checker\PerformanceChecker;
 use Frosh\Tools\Components\Health\Checker\CheckerInterface;
 use Frosh\Tools\Components\Health\HealthCollection;
 use Frosh\Tools\Components\Health\SettingsResult;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Lock\PersistingStoreInterface;
 use Symfony\Component\Lock\Store\FlockStore;
@@ -16,10 +17,11 @@ use Symfony\Component\Lock\Store\SemaphoreStore;
 /**
  * Recommends a remote lock store (Redis, Memcached, database, ...) instead of a local one.
  *
- * Local stores only lock within one server: with several app servers, locks (scheduled tasks, cache
- * clearer, rate limiter, admin worker, ...) do not work across them. Scheduled tasks can then be
- * dispatched by several servers and cache clears run in parallel, which repeats expensive work. A
- * shared store prevents this duplicate work and the server load it causes.
+ * Local stores only lock within one server: with several app servers (cluster setup), locks
+ * (scheduled tasks, cache clearer, rate limiter, admin worker, ...) do not work across them.
+ * Scheduled tasks can then be dispatched by several servers and cache clears run in parallel,
+ * which repeats expensive work. A shared store prevents this duplicate work and the server load
+ * it causes.
  */
 class LockStoreChecker implements PerformanceCheckerInterface, CheckerInterface
 {
@@ -41,11 +43,17 @@ class LockStoreChecker implements PerformanceCheckerInterface, CheckerInterface
     public function __construct(
         #[AutowireIterator('lock.store')]
         private readonly iterable $stores,
+        #[Autowire(param: 'shopware.deployment.cluster_setup')]
+        private readonly bool $clusterSetup,
     ) {
     }
 
     public function collect(HealthCollection $collection): void
     {
+        if (!$this->clusterSetup) {
+            return;
+        }
+
         $localStores = [];
 
         try {
