@@ -145,6 +145,11 @@
                         "description": "Bei jeder Anfrage prüft Shopware, ob die konfigurierte APP_URL zur eingehenden Anfrage passt. Auf einem korrekt konfigurierten Host ist diese Prüfung überflüssig und verursacht nur zusätzlichen Aufwand.",
                         "solution": "Deaktivieren Sie die externe APP_URL-Prüfung über eine Umgebungsvariable, sobald Sie sicher sind, dass APP_URL korrekt konfiguriert ist."
                     },
+                    "env-local-php": {
+                        "title": "Kompilierte .env-Datei",
+                        "description": "Es gibt keine .env.local.php, daher werden die .env-Dateien bei jeder Anfrage geparst. Eine kompilierte .env.local.php ist ein einfaches PHP-Array, das OPcache im Speicher hält.",
+                        "solution": "Führen Sie beim Deployment \"bin/console dotenv:dump prod\" (oder \"bin/console system:setup --dump-env\") aus. Wiederholen Sie das nach jeder Änderung einer .env-Datei, denn solange die .env.local.php existiert, werden die .env-Dateien nicht mehr gelesen. In Containern nutzen Sie besser echte Umgebungsvariablen."
+                    },
                     "symfony-secrets": {
                         "title": "Symfony Secrets deaktivieren",
                         "description": "Der Secrets-Vault von Symfony wird bei jeder Anfrage initialisiert. Wenn Sie keine verschlüsselten Symfony-Secrets verwenden, entfällt dieser Aufwand pro Anfrage, sobald Sie den Vault deaktivieren.",
