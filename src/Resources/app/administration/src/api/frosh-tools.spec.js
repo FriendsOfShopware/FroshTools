@@ -21,6 +21,7 @@ describe('FroshTools queue API', () => {
 
         await service.getQueueMessages(name);
         await service.retryQueueMessage(name, 'message/id');
+        await service.retryAllQueueMessages(name);
         await service.deleteQueueMessage(name, 'message/id');
         await service.purgeQueueTransport(name);
 
@@ -30,6 +31,11 @@ describe('FroshTools queue API', () => {
         );
         expect(service.httpClient.post).toHaveBeenCalledWith(
             `/_action/frosh-tools/queue/transport/${encodedName}/messages/message%2Fid/retry`,
+            {},
+            expect.any(Object)
+        );
+        expect(service.httpClient.post).toHaveBeenCalledWith(
+            `/_action/frosh-tools/queue/transport/${encodedName}/retry-all`,
             {},
             expect.any(Object)
         );

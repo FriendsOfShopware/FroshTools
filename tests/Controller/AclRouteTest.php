@@ -85,6 +85,7 @@ class AclRouteTest extends TestCase
         yield 'queue.messages' => [QueueController::class, 'messages', FroshToolsPrivileges::QUEUE_READ];
         yield 'queue.list' => [QueueController::class, 'list', FroshToolsPrivileges::QUEUE_READ];
         yield 'queue.retry' => [QueueController::class, 'retryMessage', FroshToolsPrivileges::QUEUE_UPDATE];
+        yield 'queue.retryAll' => [QueueController::class, 'retryAllMessages', FroshToolsPrivileges::QUEUE_UPDATE];
         yield 'queue.delete' => [QueueController::class, 'deleteMessage', FroshToolsPrivileges::QUEUE_UPDATE];
         yield 'queue.purge' => [QueueController::class, 'purgeTransport', FroshToolsPrivileges::QUEUE_UPDATE];
         yield 'queue.reset' => [QueueController::class, 'resetQueue', FroshToolsPrivileges::QUEUE_UPDATE];

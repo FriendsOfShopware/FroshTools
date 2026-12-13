@@ -29,6 +29,7 @@ class QueueControllerTest extends TestCase
     public static function mutationMethods(): iterable
     {
         yield 'retry one message' => ['retryMessage'];
+        yield 'retry all messages' => ['retryAllMessages'];
         yield 'delete one message' => ['deleteMessage'];
         yield 'purge transport' => ['purgeTransport'];
         yield 'reset all queues' => ['resetQueue'];

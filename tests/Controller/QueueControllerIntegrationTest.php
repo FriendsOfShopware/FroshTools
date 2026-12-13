@@ -35,13 +35,28 @@ class QueueControllerIntegrationTest extends IntegrationTestCase
         static::assertContains('async', $names, 'The default "async" transport should be present');
 
         foreach ($transports as $transport) {
-            foreach (['name', 'type', 'size', 'oldestMessageAgeSeconds', 'workerLastSeenSeconds', 'browsable', 'requeuesOnBrowse', 'removable', 'retryable', 'purgeable'] as $key) {
+            foreach (['name', 'type', 'size', 'oldestMessageAgeSeconds', 'workerLastSeenSeconds', 'browsable', 'requeuesOnBrowse', 'removable', 'retryable', 'purgeable', 'failureTransport'] as $key) {
                 static::assertArrayHasKey($key, $transport);
             }
 
             static::assertIsString($transport['name']);
             static::assertIsString($transport['type']);
         }
+    }
+
+    public function testTransportsMarkOnlyTheFailureTransport(): void
+    {
+        $failureTransports = array_column($this->decodeResponse($this->controller->transports()), 'failureTransport', 'name');
+
+        static::assertTrue($failureTransports['failed'] ?? null);
+        static::assertFalse($failureTransports['async'] ?? null);
+    }
+
+    public function testRetryAllMessagesRejectsOtherTransports(): void
+    {
+        $response = $this->controller->retryAllMessages('async');
+
+        static::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
     }
 
     public function testListReturnsQueueList(): void
@@ -91,6 +106,21 @@ class QueueControllerIntegrationTest extends IntegrationTestCase
     public function testRetryMessageWithUnknownTransportReturns404(): void
     {
         $response = $this->controller->retryMessage('does-not-exist', '1');
+
+        $this->assertUnknownTransportResponse($response);
+    }
+
+    public function testRetryAllMessagesRetriesTheFailureTransport(): void
+    {
+        $response = $this->controller->retryAllMessages('failed');
+
+        static::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        static::assertSame(['retried', 'complete', 'error'], array_keys($this->decodeResponse($response)));
+    }
+
+    public function testRetryAllMessagesWithUnknownTransportReturns404(): void
+    {
+        $response = $this->controller->retryAllMessages('does-not-exist');
 
         $this->assertUnknownTransportResponse($response);
     }
