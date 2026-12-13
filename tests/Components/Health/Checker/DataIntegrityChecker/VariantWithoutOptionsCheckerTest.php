@@ -54,4 +54,12 @@ class VariantWithoutOptionsCheckerTest extends DataIntegrityCheckerTestCase
         static::assertAffectedCount($this->collectResult($this->checker, self::ID), 2);
         static::assertAffectedEntities($this->checker, 'product', [$firstVariantId, $secondVariantId]);
     }
+
+    public function testIgnoresOnlyVariantWithoutOptions(): void
+    {
+        $this->createProduct(['parentId' => $this->createProduct()]);
+
+        static::assertAffectedCount($this->collectResult($this->checker, self::ID), 0);
+        static::assertAffectedEntities($this->checker, 'product', []);
+    }
 }
