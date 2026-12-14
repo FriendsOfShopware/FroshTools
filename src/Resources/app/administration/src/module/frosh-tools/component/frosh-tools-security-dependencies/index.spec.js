@@ -159,4 +159,52 @@ describe('frosh-tools-security-dependencies', () => {
 
         wrapper.unmount();
     });
+
+    it('lists abandoned packages with their suggested replacement', async () => {
+        const wrapper = await createWrapper({
+            packages: 2,
+            vulnerable: 0,
+            advisories: [],
+            abandoned: [
+                {
+                    packageName: 'swiftmailer/swiftmailer',
+                    installedVersion: 'v6.3.0',
+                    replacement: 'symfony/mailer',
+                    installedSources: ['project'],
+                },
+                {
+                    packageName: 'foo/bar',
+                    installedVersion: '1.2.3',
+                    replacement: null,
+                },
+            ],
+        });
+        await flushPromises();
+
+        expect(wrapper.vm.hasAbandoned).toBe(true);
+        expect(wrapper.vm.abandoned).toHaveLength(2);
+
+        const items = wrapper.findAll(
+            '.frosh-security-dependencies__abandoned'
+        );
+        expect(items).toHaveLength(2);
+        expect(items[0].text()).toContain('swiftmailer/swiftmailer');
+        expect(items[0].text()).toContain('symfony/mailer');
+        expect(items[1].text()).toContain('foo/bar');
+        expect(wrapper.text()).toContain('No replacement suggested');
+
+        wrapper.unmount();
+    });
+
+    it('does not render the abandoned panel when there are none', async () => {
+        const wrapper = await createWrapper();
+        await flushPromises();
+
+        expect(wrapper.vm.hasAbandoned).toBe(false);
+        expect(
+            wrapper.findAll('.frosh-security-dependencies__abandoned')
+        ).toHaveLength(0);
+
+        wrapper.unmount();
+    });
 });

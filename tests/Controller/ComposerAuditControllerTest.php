@@ -28,6 +28,7 @@ final class ComposerAuditControllerTest extends TestCase
             'packages' => 1,
             'vulnerable' => 1,
             'advisories' => [$advisory],
+            'abandoned' => [],
         ]);
 
         $controller = new ComposerAuditController($audit, [

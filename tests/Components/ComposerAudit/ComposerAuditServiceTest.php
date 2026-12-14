@@ -28,6 +28,11 @@ class ComposerAuditServiceTest extends TestCase
      */
     private array $composerState = [];
 
+    /**
+     * @var list<string>
+     */
+    private array $tempDirs = [];
+
     protected function setUp(): void
     {
         InstalledVersions::getAllRawData();
@@ -46,6 +51,11 @@ class ComposerAuditServiceTest extends TestCase
         foreach ($this->composerState as [$property, $value]) {
             $property->setValue(null, $value);
         }
+
+        foreach ($this->tempDirs as $dir) {
+            $this->removeDirectory($dir);
+        }
+        $this->tempDirs = [];
     }
 
     #[DataProvider('sourceProvider')]
@@ -97,6 +107,91 @@ class ComposerAuditServiceTest extends TestCase
         $this->setDatasets([$this->dataset('__root__', $path, '7.10.0')]);
 
         static::assertSame([$path], $this->audit()['advisories'][0]['installedSources']);
+    }
+
+    public function testReportsAbandonedPackagesFromInstalledJson(): void
+    {
+        $root = $this->tempRoot();
+        $this->writeInstalledJson($root, [
+            ['name' => 'swiftmailer/swiftmailer', 'version' => 'v6.3.0', 'abandoned' => 'symfony/mailer'],
+            ['name' => 'foo/bar', 'version' => '1.2.3', 'abandoned' => true],
+            ['name' => 'guzzlehttp/guzzle', 'version' => '7.10.0'],
+        ]);
+        $this->setDatasets([$this->dataset('shopware/production', $root, '7.10.0')]);
+
+        $abandoned = $this->audit()['abandoned'];
+
+        static::assertCount(2, $abandoned);
+        static::assertSame(['foo/bar', 'swiftmailer/swiftmailer'], array_column($abandoned, 'packageName'));
+        $byName = array_column($abandoned, null, 'packageName');
+        static::assertSame('v6.3.0', $byName['swiftmailer/swiftmailer']['installedVersion']);
+        static::assertSame('symfony/mailer', $byName['swiftmailer/swiftmailer']['replacement']);
+        static::assertNull($byName['foo/bar']['replacement']);
+    }
+
+    public function testMergesAbandonedSourcesAcrossVendorDirs(): void
+    {
+        $projectRoot = $this->tempRoot();
+        $pluginRoot = $this->tempRoot();
+        $packages = [['name' => 'foo/bar', 'version' => '1.2.3', 'abandoned' => true]];
+        $this->writeInstalledJson($projectRoot, $packages);
+        $this->writeInstalledJson($pluginRoot, $packages);
+
+        $this->setDatasets([
+            $this->dataset('shopware/production', $projectRoot, '7.10.0'),
+            $this->dataset('shopsy/shopsyklaviyo6', $pluginRoot, '7.10.0'),
+        ]);
+
+        $abandoned = $this->audit()['abandoned'];
+
+        static::assertCount(1, $abandoned);
+        static::assertEqualsCanonicalizing(
+            ['shopware/production', 'shopsy/shopsyklaviyo6'],
+            $abandoned[0]['installedSources'],
+        );
+    }
+
+    private function tempRoot(): string
+    {
+        $dir = sys_get_temp_dir() . '/frosh-tools-audit-' . bin2hex(random_bytes(8));
+        mkdir($dir, 0777, true);
+        $this->tempDirs[] = $dir;
+
+        return $dir;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $packages
+     */
+    private function writeInstalledJson(string $root, array $packages): void
+    {
+        $composerDir = $root . '/vendor/composer';
+        if (!is_dir($composerDir)) {
+            mkdir($composerDir, 0777, true);
+        }
+
+        file_put_contents(
+            $composerDir . '/installed.json',
+            \json_encode(['packages' => $packages], \JSON_THROW_ON_ERROR),
+        );
+    }
+
+    private function removeDirectory(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+
+        $items = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($items as $item) {
+            $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+        }
+
+        rmdir($dir);
     }
 
     /**

@@ -916,6 +916,15 @@
                     "step4": "Committen Sie die aktualisierte composer.lock und deployen Sie. Die obige Prüfung läuft automatisch erneut (bis zu 1 Stunde zwischengespeichert — nutzen Sie Aktualisieren, um sie zu erzwingen).",
                     "copy": "In die Zwischenablage kopieren",
                     "note": "Manche Advisories werden erst in einer neueren Major-Version behoben. Falls eine Einschränkung in Ihrer composer.json das Update blockiert, müssen Sie diese ggf. anheben (z. B. \"^2.0\"), bevor Composer das gepatchte Release installieren kann."
+                },
+                "abandoned": {
+                    "title": "Aufgegebene Pakete",
+                    "heroTitle": "{count} aufgegebene Pakete",
+                    "heroBody": "Aufgegebene Pakete erhalten keine Updates oder Sicherheitskorrekturen mehr.",
+                    "intro": "Diese Pakete wurden von ihren Maintainern als aufgegeben markiert. Sie erhalten keine Fehlerbehebungen oder Sicherheitspatches mehr — ziehen Sie einen Wechsel zu einer gepflegten Alternative in Betracht.",
+                    "badge": "aufgegeben",
+                    "replacement": "Empfohlener Ersatz",
+                    "noReplacement": "Kein Ersatz empfohlen"
                 }
             },
             "state-machines": {
