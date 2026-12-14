@@ -78,4 +78,29 @@ class DependencyAuditCheckerTest extends TestCase
         static::assertStringContainsString('symfony/mailer', $abandoned['swiftmailer/swiftmailer v6.3.0']->recommended);
         static::assertArrayHasKey('foo/bar 1.2.3', $abandoned);
     }
+
+    public function testReportsAbandonedPackagesEvenWhenAdvisoryLookupFails(): void
+    {
+        $service = $this->createStub(ComposerAuditService::class);
+        $service->method('audit')->willReturn([
+            'packages' => 2,
+            'vulnerable' => 0,
+            'advisories' => [],
+            'abandoned' => [
+                ['packageName' => 'foo/bar', 'installedVersion' => '1.2.3', 'replacement' => null],
+            ],
+            'error' => 'Could not contact Packagist',
+        ]);
+        $collection = new SecurityCollection();
+
+        (new DependencyAuditChecker($service))->collect($collection);
+
+        $severities = [];
+        foreach ($collection as $finding) {
+            $severities[$finding->severity] = ($severities[$finding->severity] ?? 0) + 1;
+        }
+
+        static::assertSame(1, $severities[SecurityFinding::SEVERITY_UNKNOWN]);
+        static::assertSame(1, $severities[SecurityFinding::SEVERITY_INFO]);
+    }
 }
