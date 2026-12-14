@@ -19,6 +19,9 @@ class ComposerAuditService
     public const CACHE_KEY = 'frosh-tools-composer-audit-v2';
     public const CACHE_TTL_SECONDS = 3600;
 
+    public const ACKNOWLEDGEMENT_SOURCE_COMPOSER = 'composer.json';
+    public const ACKNOWLEDGEMENT_SOURCE_CONFIG = 'acknowledged_checks';
+
     private const PACKAGIST_AUDIT_URL = 'https://packagist.org/api/security-advisories/';
     private const CHUNK_SIZE = 20;
     private const SHOPWARE_CORE_PACKAGES = [
@@ -36,6 +39,7 @@ class ComposerAuditService
         private readonly string $shopwareVersion,
         #[Autowire(param: 'kernel.project_dir')]
         private readonly string $projectDir,
+        private readonly ComposerAuditIgnoreConfig $ignoreConfig,
     ) {
     }
 
@@ -48,11 +52,47 @@ class ComposerAuditService
             $this->cacheObject->delete(self::CACHE_KEY);
         }
 
-        return $this->cacheObject->get(self::CACHE_KEY, function (ItemInterface $cacheItem): array {
+        $result = $this->cacheObject->get(self::CACHE_KEY, function (ItemInterface $cacheItem): array {
             $cacheItem->expiresAfter(self::CACHE_TTL_SECONDS);
 
             return $this->runAudit();
         });
+
+        return $this->applyIgnoreConfig($result);
+    }
+
+    /**
+     * Applies `config.audit` from composer.json after the cache, so editing the ignore list
+     * takes effect immediately instead of after the cache expires.
+     *
+     * @param array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, abandoned: list<array<string, mixed>>, error?: string, cachedAt?: int} $result
+     *
+     * @return array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, abandoned: list<array<string, mixed>>, error?: string, cachedAt?: int}
+     */
+    private function applyIgnoreConfig(array $result): array
+    {
+        $vulnerablePackages = [];
+        foreach ($result['advisories'] as &$advisory) {
+            $reason = $this->ignoreConfig->advisoryReason($advisory);
+            $advisory['acknowledgement'] = $reason ?? '';
+            $advisory['acknowledgementSource'] = $reason !== null ? self::ACKNOWLEDGEMENT_SOURCE_COMPOSER : null;
+
+            if ($reason === null) {
+                $vulnerablePackages[(string) ($advisory['packageName'] ?? '')] = true;
+            }
+        }
+        unset($advisory);
+
+        foreach ($result['abandoned'] as &$package) {
+            $reason = $this->ignoreConfig->abandonedReason((string) ($package['packageName'] ?? ''));
+            $package['acknowledgement'] = $reason ?? '';
+            $package['acknowledgementSource'] = $reason !== null ? self::ACKNOWLEDGEMENT_SOURCE_COMPOSER : null;
+        }
+        unset($package);
+
+        $result['vulnerable'] = \count($vulnerablePackages);
+
+        return $result;
     }
 
     /**

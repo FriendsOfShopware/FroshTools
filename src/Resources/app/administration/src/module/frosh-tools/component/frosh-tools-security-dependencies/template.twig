@@ -153,18 +153,18 @@
             :body="$t('frosh-tools.tabs.composerAudit.scannedPackages', { count: result.packages })"
         />
         <ft-hero-state
-            v-else-if="!hasAdvisories && hasAbandoned"
-            variant="warning"
-            icon="alert"
-            :title="$t('frosh-tools.tabs.composerAudit.abandoned.heroTitle', { count: abandoned.length })"
-            :body="$t('frosh-tools.tabs.composerAudit.abandoned.heroBody')"
-        />
-        <ft-hero-state
             v-else-if="hasOpenAdvisories"
             variant="danger"
             icon="alert"
             :title="$t('frosh-tools.tabs.composerAudit.vulnerableTitle', { count: openAdvisories.length })"
             :body="$t('frosh-tools.tabs.composerAudit.vulnerableBody', { vulnerable: openPackageCount, total: result.packages })"
+        />
+        <ft-hero-state
+            v-else-if="hasOpenAbandoned"
+            variant="warning"
+            icon="alert"
+            :title="$t('frosh-tools.tabs.composerAudit.abandoned.heroTitle', { count: openAbandoned.length })"
+            :body="$t('frosh-tools.tabs.composerAudit.abandoned.heroBody')"
         />
         <ft-hero-state
             v-else-if="acknowledgedOnly && !isLoading"
@@ -277,7 +277,7 @@
             >
                 <div class="frosh-security-dependencies__abandoned-head">
                     <ft-pill
-                        variant="warning"
+                        :variant="pkg.acknowledgement ? 'muted' : 'warning'"
                         bare
                     >{{ $t('frosh-tools.tabs.composerAudit.abandoned.badge') }}</ft-pill>
                     <span
@@ -299,6 +299,10 @@
                         >{{ sourceLabel(src) }}</ft-pill>
                     </span>
                 </div>
+                <p
+                    v-if="pkg.acknowledgement"
+                    class="frosh-security-dependencies__reason"
+                >{{ pkg.acknowledgement }}</p>
                 <div class="frosh-security-dependencies__abandoned-meta">
                     <template v-if="pkg.replacement">
                         <strong>

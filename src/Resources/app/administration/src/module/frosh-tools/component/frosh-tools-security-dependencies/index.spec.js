@@ -196,6 +196,33 @@ describe('frosh-tools-security-dependencies', () => {
         wrapper.unmount();
     });
 
+    it('treats abandoned packages acknowledged in composer.json as accepted', async () => {
+        const wrapper = await createWrapper({
+            packages: 1,
+            vulnerable: 0,
+            advisories: [],
+            abandoned: [
+                {
+                    packageName: 'foo/bar',
+                    installedVersion: '1.2.3',
+                    replacement: null,
+                    acknowledgement: 'Replacement is planned',
+                    acknowledgementSource: 'composer.json',
+                },
+            ],
+        });
+        await flushPromises();
+
+        expect(wrapper.vm.hasOpenAbandoned).toBe(false);
+        expect(wrapper.vm.openAbandoned).toHaveLength(0);
+        expect(wrapper.vm.acknowledgedOnly).toBe(true);
+        expect(
+            wrapper.find('.frosh-security-dependencies__reason').text()
+        ).toBe('Replacement is planned');
+
+        wrapper.unmount();
+    });
+
     it('does not render the abandoned panel when there are none', async () => {
         const wrapper = await createWrapper();
         await flushPromises();

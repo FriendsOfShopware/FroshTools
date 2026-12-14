@@ -82,15 +82,19 @@ class DependencyAuditChecker implements SecurityCheckerInterface
                 $title = \sprintf('%s (%s)', $title, $reference);
             }
 
-            $collection->add(new SecurityFinding(
+            $acknowledgement = \is_string($advisory['acknowledgement'] ?? null) ? $advisory['acknowledgement'] : '';
+
+            $finding = new SecurityFinding(
                 self::findingId($advisory),
                 SecurityFinding::CATEGORY_DEPENDENCIES,
-                $this->mapSeverity((string) ($advisory['severity'] ?? '')),
+                $acknowledgement !== '' ? SecurityFinding::SEVERITY_INFO : $this->mapSeverity((string) ($advisory['severity'] ?? '')),
                 $title !== '' ? $title : 'Security advisory',
                 $current,
                 'Update the affected dependency to a patched version',
                 isset($advisory['link']) ? (string) $advisory['link'] : null,
-            ));
+            );
+            $finding->acknowledgement = $acknowledgement;
+            $collection->add($finding);
         }
     }
 
@@ -135,7 +139,7 @@ class DependencyAuditChecker implements SecurityCheckerInterface
             $installedVersion = isset($package['installedVersion']) ? (string) $package['installedVersion'] : '';
             $replacement = isset($package['replacement']) ? (string) $package['replacement'] : '';
 
-            $collection->add(new SecurityFinding(
+            $finding = new SecurityFinding(
                 self::abandonedFindingId($package),
                 SecurityFinding::CATEGORY_DEPENDENCIES,
                 SecurityFinding::SEVERITY_INFO,
@@ -144,7 +148,9 @@ class DependencyAuditChecker implements SecurityCheckerInterface
                 $replacement !== ''
                     ? \sprintf('Replace with %s, the package no longer receives updates or security fixes', $replacement)
                     : 'The package no longer receives updates or security fixes',
-            ));
+            );
+            $finding->acknowledgement = \is_string($package['acknowledgement'] ?? null) ? $package['acknowledgement'] : '';
+            $collection->add($finding);
         }
     }
 

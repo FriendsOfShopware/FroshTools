@@ -46,6 +46,12 @@ Component.register('frosh-tools-security-dependencies', {
         hasAbandoned() {
             return this.abandoned.length > 0;
         },
+        openAbandoned() {
+            return this.abandoned.filter((pkg) => !pkg.acknowledgement);
+        },
+        hasOpenAbandoned() {
+            return this.openAbandoned.length > 0;
+        },
         openAdvisories() {
             return (this.result.advisories || []).filter(
                 (advisory) => !advisory.acknowledgement
@@ -55,7 +61,11 @@ Component.register('frosh-tools-security-dependencies', {
             return this.openAdvisories.length > 0;
         },
         acknowledgedOnly() {
-            return this.hasAdvisories && !this.hasOpenAdvisories;
+            return (
+                (this.hasAdvisories || this.hasAbandoned) &&
+                !this.hasOpenAdvisories &&
+                !this.hasOpenAbandoned
+            );
         },
         openPackageCount() {
             return new Set(
