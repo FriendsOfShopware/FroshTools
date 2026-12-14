@@ -7,6 +7,7 @@ namespace Frosh\Tools\Tests\Components\ComposerAudit;
 use Composer\Autoload\ClassLoader;
 use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
+use Frosh\Tools\Components\ComposerAudit\ComposerAuditIgnoreConfig;
 use Frosh\Tools\Components\ComposerAudit\ComposerAuditService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -151,6 +152,46 @@ class ComposerAuditServiceTest extends TestCase
         );
     }
 
+    public function testAcknowledgesAdvisoriesIgnoredInComposerJson(): void
+    {
+        $root = $this->tempRoot();
+        $this->writeComposerJson($root, [
+            'ignore' => ['test-advisory' => 'The sandbox is not used in this project'],
+        ]);
+        $this->setDatasets([$this->dataset('shopware/production', __DIR__, '7.10.0')]);
+
+        $result = $this->audit($root);
+
+        static::assertCount(1, $result['advisories']);
+        static::assertSame('The sandbox is not used in this project', $result['advisories'][0]['acknowledgement']);
+        static::assertSame(
+            ComposerAuditService::ACKNOWLEDGEMENT_SOURCE_COMPOSER,
+            $result['advisories'][0]['acknowledgementSource'],
+        );
+        static::assertSame(0, $result['vulnerable']);
+    }
+
+    public function testAcknowledgesAbandonedPackagesIgnoredInComposerJson(): void
+    {
+        $root = $this->tempRoot();
+        $this->writeInstalledJson($root, [
+            ['name' => 'foo/bar', 'version' => '1.2.3', 'abandoned' => true],
+        ]);
+        $this->writeComposerJson($root, [
+            'ignore-abandoned' => ['foo/bar' => 'Replacement is planned'],
+        ]);
+        $this->setDatasets([$this->dataset('shopware/production', $root, '7.10.0')]);
+
+        $abandoned = $this->audit($root)['abandoned'];
+
+        static::assertCount(1, $abandoned);
+        static::assertSame('Replacement is planned', $abandoned[0]['acknowledgement']);
+        static::assertSame(
+            ComposerAuditService::ACKNOWLEDGEMENT_SOURCE_COMPOSER,
+            $abandoned[0]['acknowledgementSource'],
+        );
+    }
+
     private function tempRoot(): string
     {
         $dir = sys_get_temp_dir() . '/frosh-tools-audit-' . bin2hex(random_bytes(8));
@@ -173,6 +214,17 @@ class ComposerAuditServiceTest extends TestCase
         file_put_contents(
             $composerDir . '/installed.json',
             \json_encode(['packages' => $packages], \JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $audit
+     */
+    private function writeComposerJson(string $root, array $audit): void
+    {
+        file_put_contents(
+            $root . '/composer.json',
+            \json_encode(['config' => ['audit' => $audit]], \JSON_THROW_ON_ERROR),
         );
     }
 
@@ -228,8 +280,10 @@ class ComposerAuditServiceTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function audit(): array
+    private function audit(?string $projectDir = null): array
     {
+        $projectDir ??= __DIR__;
+
         $client = new MockHttpClient(new MockResponse(json_encode([
             'advisories' => [
                 'guzzlehttp/guzzle' => [[
@@ -240,7 +294,14 @@ class ComposerAuditServiceTest extends TestCase
                 ]],
             ],
         ], \JSON_THROW_ON_ERROR)));
-        $service = new ComposerAuditService($client, new ArrayAdapter(), $this->createStub(Connection::class), '6.7.0.0', __DIR__);
+        $service = new ComposerAuditService(
+            $client,
+            new ArrayAdapter(),
+            $this->createStub(Connection::class),
+            '6.7.0.0',
+            $projectDir,
+            new ComposerAuditIgnoreConfig($projectDir),
+        );
 
         return $service->audit();
     }

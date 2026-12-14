@@ -50,6 +50,65 @@ class DependencyAuditCheckerTest extends TestCase
         yield 'empty sources' => [[], ''];
     }
 
+    public function testDowngradesAdvisoriesAcknowledgedInComposerJson(): void
+    {
+        $advisory = [
+            'packageName' => 'guzzlehttp/guzzle',
+            'installedVersion' => '7.10.0',
+            'advisoryId' => 'PKSA-1',
+            'severity' => 'high',
+            'acknowledgement' => 'The sandbox is not used in this project',
+            'acknowledgementSource' => 'composer.json',
+        ];
+        $service = $this->createStub(ComposerAuditService::class);
+        $service->method('audit')->willReturn([
+            'packages' => 1,
+            'vulnerable' => 0,
+            'advisories' => [$advisory],
+            'abandoned' => [],
+        ]);
+        $collection = new SecurityCollection();
+
+        (new DependencyAuditChecker($service))->collect($collection);
+
+        static::assertCount(1, $collection);
+        static::assertSame(SecurityFinding::SEVERITY_INFO, $collection->first()?->severity);
+        static::assertSame('The sandbox is not used in this project', $collection->first()?->acknowledgement);
+    }
+
+    public function testCarriesAcknowledgementForAbandonedPackages(): void
+    {
+        $service = $this->createStub(ComposerAuditService::class);
+        $service->method('audit')->willReturn([
+            'packages' => 1,
+            'vulnerable' => 0,
+            'advisories' => [],
+            'abandoned' => [
+                [
+                    'packageName' => 'foo/bar',
+                    'installedVersion' => '1.2.3',
+                    'replacement' => null,
+                    'acknowledgement' => 'Replacement is planned',
+                    'acknowledgementSource' => 'composer.json',
+                ],
+            ],
+        ]);
+        $collection = new SecurityCollection();
+
+        (new DependencyAuditChecker($service))->collect($collection);
+
+        $finding = null;
+        foreach ($collection as $candidate) {
+            if ($candidate->title === 'Abandoned package') {
+                $finding = $candidate;
+            }
+        }
+
+        static::assertNotNull($finding);
+        static::assertSame(SecurityFinding::SEVERITY_INFO, $finding->severity);
+        static::assertSame('Replacement is planned', $finding->acknowledgement);
+    }
+
     public function testReportsAbandonedPackagesAsInformationalFindings(): void
     {
         $service = $this->createStub(ComposerAuditService::class);

@@ -234,6 +234,8 @@ Shop configuration for this plugin belongs in `config/packages/frosh_tools.php`.
 
 A check can stay visible as info through `acknowledged_checks`. The current value and the recommendation do not change. The status becomes info and no longer counts as an error or a warning. The reason is required and is shown as a tooltip. The file is the record of who confirmed the check and why. `disabled_checks` still hides the row, and an id listed in both is hidden.
 
+The Composer audit also reads `config.audit` from the root `composer.json`, so advisories and abandoned packages accepted for `composer audit` (for example in CI) are treated as acknowledged in the Security Center and in the `composer-audit` endpoint as well. `ignore`, `ignore-severity` and `ignore-abandoned` accept the list form or the id => reason map form; the reason is shown in the UI, and the API adds `acknowledgement` and `acknowledgementSource` (`composer.json` or `acknowledged_checks`). A matching entry in `acknowledged_checks` takes precedence.
+
 ```php
 <?php declare(strict_types=1);
 

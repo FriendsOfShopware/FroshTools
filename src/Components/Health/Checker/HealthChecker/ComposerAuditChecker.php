@@ -49,16 +49,27 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
             return;
         }
 
-        $advisoryCount = \count($result['advisories']);
-        $vulnerable = $result['vulnerable'];
+        $openAdvisories = [];
+        foreach ($result['advisories'] as $advisory) {
+            if (\is_string($advisory['acknowledgement'] ?? null) && $advisory['acknowledgement'] !== '') {
+                continue;
+            }
+            $openAdvisories[] = $advisory;
+        }
+
+        $advisoryCount = \count($openAdvisories);
         $total = $result['packages'];
 
         if ($advisoryCount === 0) {
+            $acknowledged = \count($result['advisories']) - $advisoryCount;
+
             $collection->add(
                 SettingsResult::ok(
                     self::ID,
                     self::SNIPPET,
-                    \sprintf('no advisories (%d packages)', $total),
+                    $acknowledged > 0
+                        ? \sprintf('no open advisories (%d acknowledged, %d packages)', $acknowledged, $total)
+                        : \sprintf('no advisories (%d packages)', $total),
                 ),
             );
 
@@ -67,7 +78,10 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
 
         $hasCritical = false;
         $hasHigh = false;
-        foreach ($result['advisories'] as $advisory) {
+        $vulnerablePackages = [];
+        foreach ($openAdvisories as $advisory) {
+            $vulnerablePackages[(string) ($advisory['packageName'] ?? '')] = true;
+
             $severity = strtolower((string) ($advisory['severity'] ?? ''));
             if ($severity === 'critical') {
                 $hasCritical = true;
@@ -77,7 +91,7 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
             }
         }
 
-        $current = \sprintf('%d advisories on %d packages', $advisoryCount, $vulnerable);
+        $current = \sprintf('%d advisories on %d packages', $advisoryCount, \count($vulnerablePackages));
         $recommended = 'review and update affected dependencies';
 
         if ($hasCritical || $hasHigh) {

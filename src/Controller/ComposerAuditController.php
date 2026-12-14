@@ -32,6 +32,8 @@ class ComposerAuditController extends AbstractController
         $forceRefresh = $request->query->getBoolean('refresh');
         $result = $this->composerAuditService->audit($forceRefresh);
         $result['advisories'] = $this->withAcknowledgements($result['advisories']);
+        $result['abandoned'] = $this->withAbandonedAcknowledgements($result['abandoned']);
+        $result['vulnerable'] = $this->countOpenPackages($result['advisories']);
 
         return new JsonResponse($result);
     }
@@ -51,12 +53,70 @@ class ComposerAuditController extends AbstractController
             }
 
             $id = DependencyAuditChecker::findingId($advisory);
-            $reason = $this->acknowledgedChecks[$id] ?? '';
             $advisory['id'] = $id;
-            $advisory['acknowledgement'] = \is_string($reason) ? trim($reason) : '';
+
+            $reason = $this->acknowledgedChecks[$id] ?? null;
+            $reason = \is_string($reason) ? trim($reason) : '';
+            if ($reason !== '') {
+                // The plugin configuration is more specific than composer.json and wins.
+                $advisory['acknowledgement'] = $reason;
+                $advisory['acknowledgementSource'] = ComposerAuditService::ACKNOWLEDGEMENT_SOURCE_CONFIG;
+            } else {
+                $advisory['acknowledgement'] = \is_string($advisory['acknowledgement'] ?? null) ? $advisory['acknowledgement'] : '';
+                $advisory['acknowledgementSource'] = \is_string($advisory['acknowledgementSource'] ?? null) ? $advisory['acknowledgementSource'] : null;
+            }
+
             $annotated[] = $advisory;
         }
 
         return $annotated;
+    }
+
+    /**
+     * @param list<mixed> $abandoned
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function withAbandonedAcknowledgements(array $abandoned): array
+    {
+        $annotated = [];
+
+        foreach ($abandoned as $package) {
+            if (!\is_array($package)) {
+                continue;
+            }
+
+            $id = DependencyAuditChecker::abandonedFindingId($package);
+            $package['id'] = $id;
+
+            $reason = $this->acknowledgedChecks[$id] ?? null;
+            $reason = \is_string($reason) ? trim($reason) : '';
+            if ($reason !== '') {
+                $package['acknowledgement'] = $reason;
+                $package['acknowledgementSource'] = ComposerAuditService::ACKNOWLEDGEMENT_SOURCE_CONFIG;
+            } else {
+                $package['acknowledgement'] = \is_string($package['acknowledgement'] ?? null) ? $package['acknowledgement'] : '';
+                $package['acknowledgementSource'] = \is_string($package['acknowledgementSource'] ?? null) ? $package['acknowledgementSource'] : null;
+            }
+
+            $annotated[] = $package;
+        }
+
+        return $annotated;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $advisories
+     */
+    private function countOpenPackages(array $advisories): int
+    {
+        $packages = [];
+        foreach ($advisories as $advisory) {
+            if (($advisory['acknowledgement'] ?? '') === '') {
+                $packages[(string) ($advisory['packageName'] ?? '')] = true;
+            }
+        }
+
+        return \count($packages);
     }
 }
