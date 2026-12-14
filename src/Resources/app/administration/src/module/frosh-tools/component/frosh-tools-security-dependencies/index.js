@@ -47,14 +47,14 @@ Component.register('frosh-tools-security-dependencies', {
             return this.abandoned.length > 0;
         },
         openAbandoned() {
-            return this.abandoned.filter((pkg) => !pkg.acknowledgement);
+            return this.abandoned.filter((pkg) => !this.isAccepted(pkg));
         },
         hasOpenAbandoned() {
             return this.openAbandoned.length > 0;
         },
         openAdvisories() {
             return (this.result.advisories || []).filter(
-                (advisory) => !advisory.acknowledgement
+                (advisory) => !this.isAccepted(advisory)
             );
         },
         hasOpenAdvisories() {
@@ -98,7 +98,7 @@ Component.register('frosh-tools-security-dependencies', {
                     this.groupedAdvisories
                         .filter((group) =>
                             group.advisories.some(
-                                (advisory) => !advisory.acknowledgement
+                                (advisory) => !this.isAccepted(advisory)
                             )
                         )
                         .map((group) => group.packageName)
@@ -119,6 +119,22 @@ Component.register('frosh-tools-security-dependencies', {
     },
 
     methods: {
+        // Acknowledged (composer.json / acknowledged_checks) or hidden via
+        // disabled_checks both no longer count as an open problem.
+        isAccepted(item) {
+            return Boolean(item.acknowledgement) || item.disabled === true;
+        },
+
+        acceptedReason(item) {
+            if (item.acknowledgement) {
+                return item.acknowledgement;
+            }
+            if (item.disabled === true) {
+                return this.$t('frosh-tools.tabs.composerAudit.disabledReason');
+            }
+            return null;
+        },
+
         async load(forceRefresh = false) {
             this.isLoading = true;
             try {
@@ -162,6 +178,9 @@ Component.register('frosh-tools-security-dependencies', {
         },
 
         advisoryVariant(advisory) {
+            if (advisory.disabled === true) {
+                return 'muted';
+            }
             if (advisory.acknowledgement) {
                 return 'info';
             }
@@ -170,6 +189,9 @@ Component.register('frosh-tools-security-dependencies', {
         },
 
         advisoryLabel(advisory) {
+            if (advisory.disabled === true) {
+                return this.$t('frosh-tools.tabs.composerAudit.disabledLabel');
+            }
             if (advisory.acknowledgement) {
                 return this.$t('frosh-tools.info');
             }

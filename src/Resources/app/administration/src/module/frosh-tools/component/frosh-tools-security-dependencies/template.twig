@@ -216,7 +216,7 @@
                         class="frosh-security-dependencies__advisory"
                     >
                         <div class="frosh-security-dependencies__advisory-head">
-                            <ft-pill :variant="advisoryVariant(adv)" :title="adv.acknowledgement || null">
+                            <ft-pill :variant="advisoryVariant(adv)" :title="acceptedReason(adv) || null">
                                 {{ advisoryLabel(adv) }}
                             </ft-pill>
                             <span
@@ -237,9 +237,9 @@
                         </div>
                         <div class="frosh-security-dependencies__advisory-title">{{ adv.title }}</div>
                         <p
-                            v-if="adv.acknowledgement"
+                            v-if="acceptedReason(adv)"
                             class="frosh-security-dependencies__reason"
-                        >{{ adv.acknowledgement }}</p>
+                        >{{ acceptedReason(adv) }}</p>
                         <div class="frosh-security-dependencies__advisory-meta">
                             <span v-if="adv.affectedVersions">
                                 <strong>
@@ -277,7 +277,7 @@
             >
                 <div class="frosh-security-dependencies__abandoned-head">
                     <ft-pill
-                        :variant="pkg.acknowledgement ? 'muted' : 'warning'"
+                        :variant="isAccepted(pkg) ? 'muted' : 'warning'"
                         bare
                     >{{ $t('frosh-tools.tabs.composerAudit.abandoned.badge') }}</ft-pill>
                     <span
@@ -300,9 +300,9 @@
                     </span>
                 </div>
                 <p
-                    v-if="pkg.acknowledgement"
+                    v-if="acceptedReason(pkg)"
                     class="frosh-security-dependencies__reason"
-                >{{ pkg.acknowledgement }}</p>
+                >{{ acceptedReason(pkg) }}</p>
                 <div class="frosh-security-dependencies__abandoned-meta">
                     <template v-if="pkg.replacement">
                         <strong>

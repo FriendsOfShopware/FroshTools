@@ -236,6 +236,8 @@ A check can stay visible as info through `acknowledged_checks`. The current valu
 
 The Composer audit also reads `config.audit` from the root `composer.json`, so advisories and abandoned packages accepted for `composer audit` (for example in CI) are treated as acknowledged in the Security Center and in the `composer-audit` endpoint as well. `ignore`, `ignore-severity` and `ignore-abandoned` accept the list form or the id => reason map form; the reason is shown in the UI, and the API adds `acknowledgement` and `acknowledgementSource` (`composer.json` or `acknowledged_checks`). A matching entry in `acknowledged_checks` takes precedence.
 
+Entries listed in `disabled_checks` (including the per-advisory `composer-audit-…` ids) stay in the `composer-audit` response but are marked `"disabled": true` and are excluded from `vulnerable`, matching the Security Center where they are hidden. The Dependencies tab and the health check treat them as accepted.
+
 ```php
 <?php declare(strict_types=1);
 
