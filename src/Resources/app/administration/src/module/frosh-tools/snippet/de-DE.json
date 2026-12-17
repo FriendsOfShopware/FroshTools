@@ -27,7 +27,7 @@
                     },
                     "html-sanitizer": {
                         "title": "HTML-Sanitizer",
-                        "description": "Der HTML-Sanitizer ist deaktiviert (shopware.html_sanitizer.enabled: false). Er wird oft abgeschaltet, um in der Administration beliebiges HTML zu erlauben, und dabei wird in Kauf genommen, dass Administratoren JavaScript speichern können. Der Sanitizer schützt aber auch Stellen im Storefront, die Kundeneingaben ausgeben. Ist er deaktiviert, können Besucher ohne Zutun eines Administrators Ziel von Cross-Site-Scripting (XSS) werden.",
+                        "description": "Der HTML-Sanitizer ist deaktiviert (shopware.html_sanitizer.enabled: false). Er entfernt unsicheres Markup aus Inhalten, bevor sie gespeichert werden. Shopware aktiviert ihn standardmäßig, und er sollte im Produktivbetrieb aktiviert bleiben.",
                         "solution": "Entfernen Sie \"enabled: false\" aus shopware.html_sanitizer in der Konfiguration Ihres Projekts. Wenn Redakteure zusätzliche HTML-Tags oder Attribute brauchen, erlauben Sie genau diese über die Sets und Felder des Sanitizers, statt ihn zu deaktivieren."
                     },
                     "mysql": {

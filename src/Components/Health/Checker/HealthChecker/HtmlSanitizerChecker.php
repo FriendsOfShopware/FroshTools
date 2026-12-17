@@ -22,7 +22,7 @@ class HtmlSanitizerChecker implements HealthCheckerInterface, CheckerInterface
         if (!$this->htmlSanitizerEnabled) {
             $collection->add(SettingsResult::error(
                 'html-sanitizer',
-                'HTML sanitizer is disabled which allows cross-site scripting',
+                'HTML sanitizer is disabled',
                 'disabled',
                 'enabled',
             ));
