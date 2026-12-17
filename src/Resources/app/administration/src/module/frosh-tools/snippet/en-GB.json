@@ -25,6 +25,11 @@
                     "kerneldebug": {
                         "title": "Kernel debug mode"
                     },
+                    "html-sanitizer": {
+                        "title": "HTML sanitizer",
+                        "description": "The HTML sanitizer is disabled (shopware.html_sanitizer.enabled: false). It is often switched off to allow arbitrary HTML in the administration, accepting that administrators can then store JavaScript. The sanitizer also protects places in the storefront that output customer input, so with it disabled visitors can become a target of cross-site scripting (XSS) without any administrator being involved.",
+                        "solution": "Remove \"enabled: false\" from shopware.html_sanitizer in the config of your project. When editors need additional HTML tags or attributes, allow exactly those through the sanitizer sets and fields instead of disabling the sanitizer."
+                    },
                     "mysql": {
                         "title": "Database version"
                     },
