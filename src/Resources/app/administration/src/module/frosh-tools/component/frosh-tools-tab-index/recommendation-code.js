@@ -14,6 +14,8 @@ export default {
         '# config/packages/shopware.yaml\nshopware:\n    cart:\n        compression_method: zstd',
     'cache-compression-method-extension-zstd': 'pecl install zstd',
     'cart-compression-method-extension-zstd': 'pecl install zstd',
+    'html-sanitizer':
+        '# config/packages/shopware.yaml\nshopware:\n    html_sanitizer:\n        enabled: true',
     'app-url-check-disabled': 'APP_URL_CHECK_DISABLED=1',
     'env-local-php': 'bin/console dotenv:dump prod',
     'symfony-secrets':

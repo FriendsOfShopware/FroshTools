@@ -25,6 +25,11 @@
                     "kerneldebug": {
                         "title": "Kernel debug mode"
                     },
+                    "html-sanitizer": {
+                        "title": "HTML sanitizer",
+                        "description": "The HTML sanitizer is disabled (shopware.html_sanitizer.enabled: false). It removes unsafe markup from content before it is saved. Shopware enables it by default and it should stay enabled in production.",
+                        "solution": "Remove \"enabled: false\" from shopware.html_sanitizer in the config of your project. When editors need additional HTML tags or attributes, allow exactly those through the sanitizer sets and fields instead of disabling the sanitizer."
+                    },
                     "mysql": {
                         "title": "Database version"
                     },
