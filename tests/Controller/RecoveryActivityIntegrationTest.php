@@ -12,6 +12,8 @@ use Shopware\Core\Framework\Log\Package;
 use Shopware\Core\Framework\Test\TestCaseBase\AdminApiTestBehaviour;
 use Shopware\Core\Framework\Test\TestCaseBase\SalesChannelApiTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\User\Recovery\UserRecoveryRequestEvent;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * @internal
@@ -62,10 +64,22 @@ class RecoveryActivityIntegrationTest extends IntegrationTestCase
             'localeId' => $this->getLocaleIdOfSystemLanguage(), 'active' => true, 'admin' => false,
         ]], Context::createDefaultContext());
         $browser = $this->createClient(authorized: false);
-        $browser->jsonRequest('POST', '/api/_action/user/user-recovery', ['email' => $email]);
+        // Use the link delivered by the recovery flow, not the stored verifier.
+        $resetUrl = null;
+        $listener = static function (UserRecoveryRequestEvent $event) use (&$resetUrl): void {
+            $resetUrl = $event->getResetUrl();
+        };
+        $dispatcher = static::getContainer()->get(EventDispatcherInterface::class);
+        $dispatcher->addListener(UserRecoveryRequestEvent::EVENT_NAME, $listener);
+        try {
+            $browser->jsonRequest('POST', '/api/_action/user/user-recovery', ['email' => $email]);
+        } finally {
+            $dispatcher->removeListener(UserRecoveryRequestEvent::EVENT_NAME, $listener);
+        }
+
         static::assertSame(200, $browser->getResponse()->getStatusCode(), (string) $browser->getResponse()->getContent());
-        $hash = static::getContainer()->get(Connection::class)->fetchOne('SELECT hash FROM user_recovery WHERE user_id = :id', ['id' => Uuid::fromHexToBytes($id)]);
-        static::assertIsString($hash);
+        static::assertNotNull($resetUrl);
+        $hash = basename($resetUrl);
         $browser->jsonRequest('PATCH', '/api/_action/user/user-recovery/password', ['hash' => $hash, 'password' => 'new-private-password123', 'passwordConfirm' => 'new-private-password123']);
         static::assertSame(200, $browser->getResponse()->getStatusCode(), (string) $browser->getResponse()->getContent());
         $store = static::getContainer()->get(ActivityStore::class);
