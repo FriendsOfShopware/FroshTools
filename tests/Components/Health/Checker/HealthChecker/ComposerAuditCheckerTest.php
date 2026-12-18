@@ -8,6 +8,7 @@ use Frosh\Tools\Components\ComposerAudit\ComposerAuditService;
 use Frosh\Tools\Components\Health\Checker\HealthChecker\ComposerAuditChecker;
 use Frosh\Tools\Components\Health\HealthCollection;
 use Frosh\Tools\Components\Health\SettingsResult;
+use Frosh\Tools\Components\Security\Checker\DependencyAuditChecker;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -52,10 +53,51 @@ class ComposerAuditCheckerTest extends TestCase
         static::assertSame('1 advisories on 1 packages', $result->current);
     }
 
+    public function testTreatsAdvisoriesListedInDisabledChecksAsAccepted(): void
+    {
+        $advisory = [
+            'packageName' => 'guzzlehttp/guzzle',
+            'advisoryId' => 'PKSA-1',
+            'severity' => 'critical',
+        ];
+
+        $collection = $this->collect([$advisory], 1, 2, [DependencyAuditChecker::findingId($advisory)]);
+
+        $result = $collection->first();
+
+        static::assertNotNull($result);
+        static::assertSame(SettingsResult::GREEN, $result->state);
+        static::assertSame('no open advisories (1 hidden, 2 packages)', $result->current);
+    }
+
+    public function testCountsAcknowledgedAndHiddenAdvisoriesSeparately(): void
+    {
+        $acknowledged = [
+            'packageName' => 'guzzlehttp/guzzle',
+            'advisoryId' => 'PKSA-1',
+            'severity' => 'high',
+            'acknowledgement' => 'Accepted',
+        ];
+        $hidden = [
+            'packageName' => 'symfony/http-kernel',
+            'advisoryId' => 'PKSA-2',
+            'severity' => 'critical',
+        ];
+
+        $collection = $this->collect([$acknowledged, $hidden], 2, 2, [DependencyAuditChecker::findingId($hidden)]);
+
+        $result = $collection->first();
+
+        static::assertNotNull($result);
+        static::assertSame(SettingsResult::GREEN, $result->state);
+        static::assertSame('no open advisories (1 acknowledged, 1 hidden, 2 packages)', $result->current);
+    }
+
     /**
      * @param list<array<string, mixed>> $advisories
+     * @param list<string> $disabledChecks
      */
-    private function collect(array $advisories, int $vulnerable, int $packages): HealthCollection
+    private function collect(array $advisories, int $vulnerable, int $packages, array $disabledChecks = []): HealthCollection
     {
         $service = $this->createStub(ComposerAuditService::class);
         $service->method('audit')->willReturn([
@@ -66,7 +108,7 @@ class ComposerAuditCheckerTest extends TestCase
         ]);
 
         $collection = new HealthCollection();
-        (new ComposerAuditChecker($service))->collect($collection);
+        (new ComposerAuditChecker($service, $disabledChecks))->collect($collection);
 
         return $collection;
     }

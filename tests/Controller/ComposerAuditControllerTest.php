@@ -86,4 +86,47 @@ final class ComposerAuditControllerTest extends TestCase
         static::assertSame('', $payload['abandoned'][0]['acknowledgement']);
         static::assertNull($payload['abandoned'][0]['acknowledgementSource']);
     }
+
+    public function testMarksEntriesListedInDisabledChecksAndExcludesThemFromVulnerable(): void
+    {
+        $disabledAdvisory = [
+            'packageName' => 'guzzlehttp/guzzle',
+            'installedVersion' => '7.10.0',
+            'advisoryId' => 'PKSA-1',
+            'title' => 'Hidden advisory',
+            'severity' => 'critical',
+        ];
+        $openAdvisory = [
+            'packageName' => 'symfony/http-kernel',
+            'installedVersion' => '6.4.0',
+            'advisoryId' => 'PKSA-2',
+            'title' => 'Open advisory',
+            'severity' => 'high',
+        ];
+        $disabledAbandoned = [
+            'packageName' => 'foo/bar',
+            'installedVersion' => '1.2.3',
+            'replacement' => null,
+        ];
+        $audit = $this->createStub(ComposerAuditService::class);
+        $audit->method('audit')->willReturn([
+            'packages' => 3,
+            'vulnerable' => 2,
+            'advisories' => [$disabledAdvisory, $openAdvisory],
+            'abandoned' => [$disabledAbandoned],
+        ]);
+
+        $controller = new ComposerAuditController($audit, [], [
+            DependencyAuditChecker::findingId($disabledAdvisory),
+            DependencyAuditChecker::abandonedFindingId($disabledAbandoned),
+        ]);
+
+        $response = $controller->audit(new Request());
+        $payload = json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+
+        static::assertTrue($payload['advisories'][0]['disabled']);
+        static::assertFalse($payload['advisories'][1]['disabled']);
+        static::assertTrue($payload['abandoned'][0]['disabled']);
+        static::assertSame(1, $payload['vulnerable']);
+    }
 }

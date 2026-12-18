@@ -56,6 +56,9 @@ describe('frosh-tools-security-dependencies', () => {
             'composer update guzzlehttp/guzzle symfony/http-kernel --with-dependencies'
         );
         expect(wrapper.vm.severityVariant('moderate')).toBe('warning');
+        expect(
+            wrapper.find('.frosh-security-dependencies__howto').exists()
+        ).toBe(true);
     });
 
     it('shows an acknowledged advisory as info and leaves it out of the update command', async () => {
@@ -219,6 +222,75 @@ describe('frosh-tools-security-dependencies', () => {
         expect(
             wrapper.find('.frosh-security-dependencies__reason').text()
         ).toBe('Replacement is planned');
+
+        wrapper.unmount();
+    });
+
+    it('treats advisories and abandoned packages disabled in the plugin configuration as accepted', async () => {
+        const hiddenAdvisory = {
+            packageName: 'symfony/http-kernel',
+            installedVersion: '6.4.0',
+            severity: 'critical',
+            title: 'Hidden advisory',
+            disabled: true,
+        };
+        const wrapper = await createWrapper({
+            packages: 2,
+            vulnerable: 1,
+            advisories: [
+                hiddenAdvisory,
+                {
+                    packageName: 'guzzlehttp/guzzle',
+                    installedVersion: '7.0.0',
+                    severity: 'low',
+                    title: 'Open advisory',
+                    disabled: false,
+                },
+            ],
+            abandoned: [
+                {
+                    packageName: 'foo/bar',
+                    installedVersion: '1.2.3',
+                    replacement: null,
+                    disabled: true,
+                },
+            ],
+        });
+        await flushPromises();
+
+        expect(wrapper.vm.openAdvisories).toHaveLength(1);
+        expect(wrapper.vm.openAbandoned).toHaveLength(0);
+        expect(wrapper.vm.affectedPackages).toEqual(['guzzlehttp/guzzle']);
+        expect(wrapper.vm.advisoryVariant(hiddenAdvisory)).toBe('muted');
+        expect(wrapper.vm.advisoryLabel(hiddenAdvisory)).toBe('Hidden');
+        expect(
+            wrapper.find('.frosh-security-dependencies__reason').text()
+        ).toBe('Hidden by the plugin configuration (disabled_checks).');
+
+        wrapper.unmount();
+    });
+
+    it('hides the update instructions when every advisory is hidden', async () => {
+        const wrapper = await createWrapper({
+            packages: 1,
+            vulnerable: 0,
+            advisories: [
+                {
+                    packageName: 'foo/bar',
+                    installedVersion: '1.0.0',
+                    severity: 'critical',
+                    title: 'Hidden advisory',
+                    disabled: true,
+                },
+            ],
+        });
+        await flushPromises();
+
+        expect(wrapper.vm.hasOpenAdvisories).toBe(false);
+        expect(wrapper.vm.affectedPackages).toEqual([]);
+        expect(
+            wrapper.find('.frosh-security-dependencies__howto').exists()
+        ).toBe(false);
 
         wrapper.unmount();
     });

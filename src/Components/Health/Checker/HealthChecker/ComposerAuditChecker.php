@@ -8,14 +8,21 @@ use Frosh\Tools\Components\ComposerAudit\ComposerAuditService;
 use Frosh\Tools\Components\Health\Checker\CheckerInterface;
 use Frosh\Tools\Components\Health\HealthCollection;
 use Frosh\Tools\Components\Health\SettingsResult;
+use Frosh\Tools\Components\Security\Checker\DependencyAuditChecker;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
 {
     private const ID = 'composer-audit';
     private const SNIPPET = 'Composer security advisories';
 
+    /**
+     * @param list<string> $disabledChecks
+     */
     public function __construct(
         private readonly ComposerAuditService $composerAuditService,
+        #[Autowire(param: 'frosh_tools.checker.disabled_checks')]
+        private readonly array $disabledChecks = [],
     ) {
     }
 
@@ -50,8 +57,18 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
         }
 
         $openAdvisories = [];
+        $acknowledged = 0;
+        $hidden = 0;
         foreach ($result['advisories'] as $advisory) {
+            if (\in_array(DependencyAuditChecker::findingId($advisory), $this->disabledChecks, true)) {
+                ++$hidden;
+
+                continue;
+            }
+
             if (\is_string($advisory['acknowledgement'] ?? null) && $advisory['acknowledgement'] !== '') {
+                ++$acknowledged;
+
                 continue;
             }
             $openAdvisories[] = $advisory;
@@ -61,15 +78,11 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
         $total = $result['packages'];
 
         if ($advisoryCount === 0) {
-            $acknowledged = \count($result['advisories']) - $advisoryCount;
-
             $collection->add(
                 SettingsResult::ok(
                     self::ID,
                     self::SNIPPET,
-                    $acknowledged > 0
-                        ? \sprintf('no open advisories (%d acknowledged, %d packages)', $acknowledged, $total)
-                        : \sprintf('no advisories (%d packages)', $total),
+                    $this->allClearMessage($acknowledged, $hidden, $total),
                 ),
             );
 
@@ -105,5 +118,22 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
         $collection->add(
             SettingsResult::warning(self::ID, self::SNIPPET, $current, $recommended),
         );
+    }
+
+    private function allClearMessage(int $acknowledged, int $hidden, int $packages): string
+    {
+        $accepted = [];
+        if ($acknowledged > 0) {
+            $accepted[] = \sprintf('%d acknowledged', $acknowledged);
+        }
+        if ($hidden > 0) {
+            $accepted[] = \sprintf('%d hidden', $hidden);
+        }
+
+        if ($accepted === []) {
+            return \sprintf('no advisories (%d packages)', $packages);
+        }
+
+        return \sprintf('no open advisories (%s, %d packages)', implode(', ', $accepted), $packages);
     }
 }
