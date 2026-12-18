@@ -32,10 +32,23 @@ final class RecoveryActivitySubscriber implements EventSubscriberInterface
     public function onRecoveryRequested(UserRecoveryRequestEvent|CustomerAccountRecoverRequestEvent $event): void
     {
         $isUser = $event instanceof UserRecoveryRequestEvent;
-        $targetId = $isUser ? $event->getUserRecovery()->getUserId() : $event->getCustomerId();
+        $targetId = $isUser ? $this->getRecoveryUserId($event) : $event->getCustomerId();
         $this->logger->info($isUser ? 'user:recovery_requested' : 'customer:recovery_requested', [
             'actorType' => 'anonymous',
             'entityId' => $targetId,
         ]);
+    }
+
+    private function getRecoveryUserId(UserRecoveryRequestEvent $event): string
+    {
+        // Shopware 6.6 and older 6.7 patches do not have getRecoveryData().
+        // @phpstan-ignore function.alreadyNarrowedType
+        if (method_exists($event, 'getRecoveryData')) {
+            return $event->getRecoveryData()->getUserId();
+        }
+
+        // Only reached on Shopware versions that still use the recovery entity.
+        // @phpstan-ignore method.deprecated, method.deprecatedClass
+        return $event->getUserRecovery()->getUserId();
     }
 }

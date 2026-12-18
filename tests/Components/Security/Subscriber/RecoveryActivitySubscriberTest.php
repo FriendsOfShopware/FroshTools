@@ -10,7 +10,9 @@ use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Customer\Event\CustomerAccountRecoverRequestEvent;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\System\User\Aggregate\UserRecovery\UserRecoveryEntity;
+use Shopware\Core\System\User\Recovery\UserRecoveryRecipientStruct;
 use Shopware\Core\System\User\Recovery\UserRecoveryRequestEvent;
+use Shopware\Core\System\User\Recovery\UserRecoveryStruct;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /** @internal */
@@ -22,8 +24,13 @@ class RecoveryActivitySubscriberTest extends TestCase
         $logger->expects($this->once())->method('info')->with('user:recovery_requested', ['actorType' => 'anonymous', 'entityId' => 'user']);
         $dispatcher = new EventDispatcher();
         $dispatcher->addSubscriber(new RecoveryActivitySubscriber($logger));
-        $recovery = new UserRecoveryEntity();
-        $recovery->setUserId('user');
+        if (class_exists(UserRecoveryStruct::class)) {
+            $recovery = new UserRecoveryStruct('recovery', 'user', 'username', null, new UserRecoveryRecipientStruct('user@example.com', 'First', 'Last'));
+        } else {
+            $recovery = new UserRecoveryEntity();
+            $recovery->setUserId('user');
+        }
+
         $dispatcher->dispatch(new UserRecoveryRequestEvent($recovery, 'https://example.com/secret-reset-token', Context::createDefaultContext()), UserRecoveryRequestEvent::EVENT_NAME);
     }
 
