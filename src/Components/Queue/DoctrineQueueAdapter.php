@@ -86,6 +86,10 @@ class DoctrineQueueAdapter extends ListableQueueAdapter
         $utc = new \DateTimeZone('UTC');
 
         return array_map(static function (QueueMessage $message) use ($createdAt, $utc) {
+            if ($message->id === null) {
+                return $message;
+            }
+
             $value = $createdAt[$message->id] ?? null;
 
             return $value === null ? $message : $message->withTimestamp(new \DateTimeImmutable($value, $utc));
