@@ -18,11 +18,14 @@ class ComposerAuditController extends AbstractController
 {
     /**
      * @param array<string, mixed> $acknowledgedChecks
+     * @param list<string> $disabledChecks
      */
     public function __construct(
         private readonly ComposerAuditService $composerAuditService,
         #[Autowire(param: 'frosh_tools.checker.acknowledged_checks')]
         private readonly array $acknowledgedChecks = [],
+        #[Autowire(param: 'frosh_tools.checker.disabled_checks')]
+        private readonly array $disabledChecks = [],
     ) {
     }
 
@@ -54,6 +57,7 @@ class ComposerAuditController extends AbstractController
 
             $id = DependencyAuditChecker::findingId($advisory);
             $advisory['id'] = $id;
+            $advisory['disabled'] = \in_array($id, $this->disabledChecks, true);
 
             $reason = $this->acknowledgedChecks[$id] ?? null;
             $reason = \is_string($reason) ? trim($reason) : '';
@@ -88,6 +92,7 @@ class ComposerAuditController extends AbstractController
 
             $id = DependencyAuditChecker::abandonedFindingId($package);
             $package['id'] = $id;
+            $package['disabled'] = \in_array($id, $this->disabledChecks, true);
 
             $reason = $this->acknowledgedChecks[$id] ?? null;
             $reason = \is_string($reason) ? trim($reason) : '';
@@ -112,9 +117,11 @@ class ComposerAuditController extends AbstractController
     {
         $packages = [];
         foreach ($advisories as $advisory) {
-            if (($advisory['acknowledgement'] ?? '') === '') {
-                $packages[(string) ($advisory['packageName'] ?? '')] = true;
+            if (($advisory['acknowledgement'] ?? '') !== '' || ($advisory['disabled'] ?? false) === true) {
+                continue;
             }
+
+            $packages[(string) ($advisory['packageName'] ?? '')] = true;
         }
 
         return \count($packages);
