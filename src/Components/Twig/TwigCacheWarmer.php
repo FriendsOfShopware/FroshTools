@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Frosh\Tools\Components\Twig;
 
 use Shopware\Core\Framework\Adapter\Twig\ConfigurableFilesystemCache;
+use Shopware\Core\Framework\Adapter\Twig\NamespaceHierarchy\CurrentNamespaceHierarchy;
 use Shopware\Core\Framework\Adapter\Twig\TemplateScopeDetector;
 use Shopware\Core\Framework\Bundle;
 use Shopware\Core\Framework\Util\Hasher;
@@ -43,11 +44,18 @@ class TwigCacheWarmer
         }));
         $twigCacheDir = $cacheDir . '/twig';
 
+        // Shopware added getCacheKey() after introducing CurrentNamespaceHierarchy.
+        $separateAppVersions = class_exists(CurrentNamespaceHierarchy::class)
+            // @phpstan-ignore function.impossibleType
+            && method_exists(CurrentNamespaceHierarchy::class, 'getCacheKey');
+
         foreach ($this->getHierarchyConfigurations() as $hierarchy) {
-            // Match TemplateFinder's cache key on both early 6.6 and newer Shopware.
-            $configHash = class_exists(Hasher::class)
-                ? Hasher::hash($hierarchy)
-                : md5(json_encode($hierarchy, \JSON_THROW_ON_ERROR));
+            $configHash = match (true) {
+                !class_exists(Hasher::class) => md5(json_encode($hierarchy, \JSON_THROW_ON_ERROR)),
+                // The warmer builds bundle-only hierarchies, so the app version map is empty.
+                $separateAppVersions => Hasher::hash([$hierarchy, []]),
+                default => Hasher::hash($hierarchy),
+            };
 
             $cache = new ConfigurableFilesystemCache($twigCacheDir);
             $cache->setConfigHash($configHash);

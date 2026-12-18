@@ -10,8 +10,10 @@ use Frosh\Tools\Tests\IntegrationTestCase;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Log\Package;
 use Shopware\Core\Framework\Test\TestCaseBase\AdminApiTestBehaviour;
+use Shopware\Core\Framework\Test\TestCaseBase\MailTemplateTestBehaviour;
 use Shopware\Core\Framework\Test\TestCaseBase\SalesChannelApiTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\User\Recovery\UserRecoveryRequestEvent;
 
 /**
  * @internal
@@ -20,6 +22,7 @@ use Shopware\Core\Framework\Uuid\Uuid;
 class RecoveryActivityIntegrationTest extends IntegrationTestCase
 {
     use AdminApiTestBehaviour;
+    use MailTemplateTestBehaviour;
     use SalesChannelApiTestBehaviour;
 
     public function testCustomerRecoveryRequestAndResetAreRecordedWithoutSecrets(): void
@@ -61,13 +64,24 @@ class RecoveryActivityIntegrationTest extends IntegrationTestCase
             'email' => $email, 'password' => 'old-private-password123',
             'localeId' => $this->getLocaleIdOfSystemLanguage(), 'active' => true, 'admin' => false,
         ]], Context::createDefaultContext());
+
         $browser = $this->createClient(authorized: false);
+        $event = null;
+        $this->catchEvent(UserRecoveryRequestEvent::EVENT_NAME, $event);
         $browser->jsonRequest('POST', '/api/_action/user/user-recovery', ['email' => $email]);
         static::assertSame(200, $browser->getResponse()->getStatusCode(), (string) $browser->getResponse()->getContent());
-        $hash = static::getContainer()->get(Connection::class)->fetchOne('SELECT hash FROM user_recovery WHERE user_id = :id', ['id' => Uuid::fromHexToBytes($id)]);
-        static::assertIsString($hash);
-        $browser->jsonRequest('PATCH', '/api/_action/user/user-recovery/password', ['hash' => $hash, 'password' => 'new-private-password123', 'passwordConfirm' => 'new-private-password123']);
+        static::assertInstanceOf(UserRecoveryRequestEvent::class, $event);
+
+        // Newer Shopware stores only a verifier, so use the link issued to the test user.
+        $token = basename($event->getResetUrl());
+        $tokenField = method_exists($event, 'getRecoveryData') ? 'token' : 'hash';
+        $browser->jsonRequest('PATCH', '/api/_action/user/user-recovery/password', [
+            $tokenField => $token,
+            'password' => 'new-private-password123',
+            'passwordConfirm' => 'new-private-password123',
+        ]);
         static::assertSame(200, $browser->getResponse()->getStatusCode(), (string) $browser->getResponse()->getContent());
+
         $store = static::getContainer()->get(ActivityStore::class);
         $requested = $store->search(1, 25, 'user:recovery_requested', '', null, null);
         $completed = $store->search(1, 25, 'user:password_reset', '', null, null);
@@ -76,7 +90,7 @@ class RecoveryActivityIntegrationTest extends IntegrationTestCase
         static::assertSame($id, $requested['entries'][0]['context']['entityId']);
         static::assertSame($id, $completed['entries'][0]['context']['entityId']);
         $encoded = json_encode([$requested, $completed], \JSON_THROW_ON_ERROR);
-        static::assertStringNotContainsString($hash, $encoded);
+        static::assertStringNotContainsString($token, $encoded);
         static::assertStringNotContainsString('new-private-password123', $encoded);
         static::assertStringNotContainsString($email, $encoded);
     }
