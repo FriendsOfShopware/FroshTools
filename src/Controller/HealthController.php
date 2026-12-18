@@ -65,6 +65,7 @@ class HealthController extends AbstractController
         AcknowledgedChecks::apply($collection, $this->acknowledgedChecks);
         $collection->sortByState();
         $collection->removeByIds($this->ignoredChecks);
+        $this->markAffectedEntities($collection);
 
         return new JsonResponse($collection);
     }
@@ -146,5 +147,24 @@ class HealthController extends AbstractController
 
             return $this->status();
         });
+    }
+
+    /**
+     * A health result can show the affected entities of the data integrity check with the same id.
+     */
+    private function markAffectedEntities(HealthCollection $collection): void
+    {
+        $providerIds = [];
+        foreach ($this->dataIntegrityCheckers as $checker) {
+            if ($checker instanceof AffectedEntitiesProviderInterface && !\in_array($checker->getId(), $this->ignoredChecks, true)) {
+                $providerIds[$checker->getId()] = true;
+            }
+        }
+
+        foreach ($collection as $result) {
+            if (isset($providerIds[$result->id])) {
+                $result->hasAffectedEntities = true;
+            }
+        }
     }
 }

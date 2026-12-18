@@ -23,6 +23,12 @@ class SettingsResult extends Struct
 
     public string $acknowledgement = '';
 
+    /**
+     * True when a data integrity check with the same id lists the affected entities; the system status then shows
+     * that list in the info dialog of this result.
+     */
+    public bool $hasAffectedEntities = false;
+
     protected string $snippet;
 
     public static function ok(string $id, string $snippet, string $current = '', string $recommended = ''): self
