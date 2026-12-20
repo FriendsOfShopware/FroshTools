@@ -233,6 +233,11 @@
                     />
                 </section>
             </template>
+            <frosh-tools-data-integrity-affected
+                v-if="showsAffected(activeInfo)"
+                :key="activeInfo.id"
+                :check-id="activeInfo.id"
+            />
         </div>
     </ft-modal>
 </div>
