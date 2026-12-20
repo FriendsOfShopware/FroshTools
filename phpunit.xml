@@ -3,8 +3,7 @@
          xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
          backupGlobals="false"
          colors="true"
-         bootstrap="tests/TestBootstrapper.php"
-         cacheResult="false">
+         bootstrap="tests/TestBootstrapper.php">
     <source>
         <include>
             <directory>./src/</directory>
