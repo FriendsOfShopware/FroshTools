@@ -6,6 +6,7 @@ namespace Frosh\Tools\Components\Scheduler;
 
 use Frosh\Tools\Components\Scheduler\Struct\RecurringMessageStruct;
 use Frosh\Tools\Components\Scheduler\Struct\ScheduleStruct;
+use Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTask;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Message\RedispatchMessage;
@@ -17,6 +18,7 @@ use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
 use Symfony\Component\Scheduler\Trigger\JitterTrigger;
 use Symfony\Component\Scheduler\Trigger\MessageProviderInterface;
 use Symfony\Component\Scheduler\Trigger\PeriodicalTrigger;
+use Symfony\Component\Scheduler\Trigger\StatefulTriggerInterface;
 use Symfony\Component\Scheduler\Trigger\StaticMessageProvider;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -32,8 +34,8 @@ use Symfony\Contracts\Service\ServiceProviderInterface;
 class SymfonyScheduleCollector
 {
     /**
-     * Mirrors every `scheduled_task` row into the scheduler, so it is already covered by the
-     * scheduled task list itself and would only duplicate it here.
+     * Mirrors every `scheduled_task` row into the scheduler. It is always registered, but only
+     * drives the tasks when a worker consumes its transport instead of `scheduled-task:run`.
      */
     private const SHOPWARE_BRIDGE_PROVIDER = 'Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\SymfonyBridge\\ScheduleProvider';
 
@@ -63,17 +65,42 @@ class SymfonyScheduleCollector
             try {
                 $provider = $this->schedules->get($name);
 
-                if (is_a($provider, self::SHOPWARE_BRIDGE_PROVIDER)) {
+                $isBridge = is_a($provider, self::SHOPWARE_BRIDGE_PROVIDER);
+                $schedule = $this->collectSchedule($name, $provider->getSchedule(), $isBridge);
+
+                // Without a checkpoint no worker ever consumed the bridge, so it would only
+                // duplicate the scheduled task list
+                if ($isBridge && $schedule->checkpoint === null) {
                     continue;
                 }
 
-                $result[] = $this->collectSchedule($name, $provider->getSchedule());
+                $result[] = $schedule;
             } catch (\Throwable $e) {
                 $result[] = new ScheduleStruct($name, error: $e->getMessage());
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Returns when the next Shopware scheduled task is due according to the Symfony Scheduler,
+     * or null when no worker has consumed the Shopware schedule.
+     *
+     * Tasks started by the Symfony Scheduler carry no task id, so Shopware does not update their
+     * `scheduled_task` rows. The checkpoint is the only sign that they are being processed: a
+     * healthy worker keeps this date in the future, a stopped one lets it fall behind.
+     */
+    public function getShopwareNextRunDate(): ?\DateTimeImmutable
+    {
+        foreach ($this->collect() as $schedule) {
+            if ($schedule->shopwareBridge) {
+                // Messages are sorted by their next run date
+                return ($schedule->messages[0] ?? null)?->nextRunDate;
+            }
+        }
+
+        return null;
     }
 
     public function findRecurringMessage(string $scheduleName, string $id): ?RecurringMessage
@@ -91,13 +118,13 @@ class SymfonyScheduleCollector
         return null;
     }
 
-    private function collectSchedule(string $name, Schedule $schedule): ScheduleStruct
+    private function collectSchedule(string $name, Schedule $schedule, bool $shopwareBridge): ScheduleStruct
     {
-        $checkpoint = $this->getCheckpointTime($schedule, $name);
+        [$checkpoint, $startedAt] = $this->getCheckpoint($schedule, $name);
         $from = $checkpoint ?? new \DateTimeImmutable();
 
         $messages = array_map(
-            fn (RecurringMessage $recurringMessage) => $this->describe($name, $recurringMessage, $from),
+            fn (RecurringMessage $recurringMessage) => $this->describe($name, $recurringMessage, $from, $startedAt),
             $schedule->getRecurringMessages(),
         );
 
@@ -112,12 +139,19 @@ class SymfonyScheduleCollector
             return $aDate <=> $bDate;
         });
 
-        return new ScheduleStruct($name, $schedule->getState() !== null, $checkpoint, $messages);
+        return new ScheduleStruct($name, $schedule->getState() !== null, $checkpoint, $messages, shopwareBridge: $shopwareBridge);
     }
 
-    private function describe(string $scheduleName, RecurringMessage $recurringMessage, \DateTimeImmutable $from): RecurringMessageStruct
+    private function describe(string $scheduleName, RecurringMessage $recurringMessage, \DateTimeImmutable $from, ?\DateTimeImmutable $startedAt): RecurringMessageStruct
     {
         $trigger = $recurringMessage->getTrigger();
+
+        // Periodic triggers count from the start of the schedule. Without it every checkpoint
+        // would push their next run a full interval further into the future.
+        if ($startedAt !== null && $trigger instanceof StatefulTriggerInterface) {
+            $trigger->continue($startedAt);
+        }
+
         $nextRunDate = $trigger->getNextRunDate($from);
         $provider = $recurringMessage->getProvider();
 
@@ -185,34 +219,43 @@ class SymfonyScheduleCollector
 
     private function describeMessage(object $message): string
     {
+        if ($message instanceof ScheduledTask) {
+            return $message::getTaskName();
+        }
+
         return $message instanceof \Stringable ? (string) $message : $message::class;
     }
 
     /**
-     * Reads a stateful schedule's last checkpoint without populating the cache.
+     * Reads a stateful schedule's last checkpoint and start time without populating the cache.
      *
      * Mirrors the worker's checkpoint storage (key and
      * `[\DateTimeImmutable $time, int $index, \DateTimeImmutable $from]` tuple, owned by
      * {@see \Symfony\Component\Scheduler\Generator\Checkpoint}) the same way `debug:scheduler`
      * does. Best effort only: anything unexpected falls back to `null`.
+     *
+     * @return array{0: ?\DateTimeImmutable, 1: ?\DateTimeImmutable}
      */
-    private function getCheckpointTime(Schedule $schedule, string $name): ?\DateTimeImmutable
+    private function getCheckpoint(Schedule $schedule, string $name): array
     {
         if (!$state = $schedule->getState()) {
-            return null;
+            return [null, null];
         }
 
         try {
             $checkpoint = $this->readState($state, 'scheduler_checkpoint_' . $name);
         } catch (\Throwable) {
-            return null;
+            return [null, null];
         }
 
         if (!\is_array($checkpoint)) {
-            return null;
+            return [null, null];
         }
 
-        return ($checkpoint[0] ?? null) instanceof \DateTimeImmutable ? $checkpoint[0] : null;
+        return [
+            ($checkpoint[0] ?? null) instanceof \DateTimeImmutable ? $checkpoint[0] : null,
+            ($checkpoint[2] ?? null) instanceof \DateTimeImmutable ? $checkpoint[2] : null,
+        ];
     }
 
     /**

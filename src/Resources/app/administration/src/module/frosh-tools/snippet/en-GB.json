@@ -1230,6 +1230,7 @@
         "scheduledTasksRegisterSucceed": "Scheduled tasks registered",
         "scheduledTasksRegisterFailed": "Scheduled tasks registration failed",
         "symfonyScheduler": {
+            "bridgeNotice": "Shopware's scheduled tasks have been run by the Symfony Scheduler, which does not update the status, last and next execution shown here. See the “Symfony Scheduler: {name}” table below for the current schedule.",
             "title": "Symfony Scheduler: {name}",
             "trigger": "Trigger",
             "transports": "Transports",
