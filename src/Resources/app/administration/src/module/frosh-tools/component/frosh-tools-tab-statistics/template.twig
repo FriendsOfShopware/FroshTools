@@ -311,6 +311,9 @@
                     <ft-icon name="flow" />
                     <span>Redis: {{ redis.name }}</span>
                 </template>
+                <p class="frosh-tab-statistics__used-by">
+                    {{ $t('frosh-tools.tabs.statistics.usedBy') }}: {{ redis.usedBy.join(', ') }}
+                </p>
                 <div class="frosh-tab-statistics__metrics">
                     <div class="frosh-stat frosh-stat--feature">
                         <div class="frosh-stat__label">

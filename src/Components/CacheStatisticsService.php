@@ -4,10 +4,23 @@ declare(strict_types=1);
 
 namespace Frosh\Tools\Components;
 
+use Frosh\Tools\Components\Queue\QueueRegistry;
+use Frosh\Tools\Components\Queue\RedisQueueAdapter;
+use Frosh\Tools\DependencyInjection\RedisConnectionCompilerPass;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
+use Symfony\Contracts\Service\ServiceProviderInterface;
+
 class CacheStatisticsService
 {
-    public function __construct(private readonly CacheRegistry $cacheRegistry)
-    {
+    /**
+     * @param ServiceProviderInterface<object> $redisConnections
+     */
+    public function __construct(
+        private readonly CacheRegistry $cacheRegistry,
+        private readonly QueueRegistry $queueRegistry,
+        #[AutowireLocator(RedisConnectionCompilerPass::TAG, indexAttribute: 'key')]
+        private readonly ServiceProviderInterface $redisConnections,
+    ) {
     }
 
     /**
@@ -154,25 +167,30 @@ class CacheStatisticsService
     }
 
     /**
-     * @return list<array{name: string, version: string, uptime: int, hits: int, misses: int, hitRate: float, usedMemory: int, peakMemory: int, maxMemory: int, evictedKeys: int, expiredKeys: int, totalKeys: int, connectedClients: int, opsPerSec: int}>
+     * One entry per Redis server. usedBy lists everything in Shopware that is connected to it.
+     *
+     * @return list<array{name: string, usedBy: non-empty-list<string>, version: string, uptime: int, hits: int, misses: int, hitRate: float, usedMemory: int, peakMemory: int, maxMemory: int, evictedKeys: int, expiredKeys: int, totalKeys: int, connectedClients: int, opsPerSec: int}>
      */
     public function getRedisStatistics(): array
     {
-        $result = [];
-        $seenConnections = [];
+        $servers = [];
 
-        foreach ($this->cacheRegistry->all() as $name => $adapter) {
+        foreach ($this->getRedisConnectionFactories() as $name => $connect) {
             try {
-                $redis = $adapter->getRedisOrFail();
+                $redis = $connect();
+                if (!$redis instanceof \Redis) {
+                    continue;
+                }
 
                 // getHost()/getPort() can trigger a lazy connect on Symfony's RedisProxy,
                 // and info() can fail on an unreachable connection. Both must be guarded so a
-                // single bad adapter degrades gracefully instead of 500ing the whole endpoint.
+                // single bad connection degrades gracefully instead of 500ing the whole endpoint.
                 $connectionId = $redis->getHost() . ':' . $redis->getPort();
-                if (\in_array($connectionId, $seenConnections, true)) {
+                if (isset($servers[$connectionId])) {
+                    $servers[$connectionId]['usedBy'][] = $name;
+
                     continue;
                 }
-                $seenConnections[] = $connectionId;
 
                 $info = $redis->info();
             } catch (\Throwable) {
@@ -183,6 +201,12 @@ class CacheStatisticsService
                 continue;
             }
 
+            $servers[$connectionId] = ['info' => $info, 'usedBy' => [$name]];
+        }
+
+        $result = [];
+
+        foreach ($servers as ['info' => $info, 'usedBy' => $usedBy]) {
             $hits = (int) ($info['keyspace_hits'] ?? 0);
             $misses = (int) ($info['keyspace_misses'] ?? 0);
             $total = $hits + $misses;
@@ -195,7 +219,8 @@ class CacheStatisticsService
             }
 
             $result[] = [
-                'name' => $name,
+                'name' => $usedBy[0],
+                'usedBy' => $usedBy,
                 'version' => (string) ($info['redis_version'] ?? 'unknown'),
                 'uptime' => (int) ($info['uptime_in_seconds'] ?? 0),
                 'hits' => $hits,
@@ -213,6 +238,33 @@ class CacheStatisticsService
         }
 
         return $result;
+    }
+
+    /**
+     * @return array<string, \Closure(): ?object>
+     */
+    private function getRedisConnectionFactories(): array
+    {
+        $factories = [];
+
+        foreach ($this->cacheRegistry->all() as $name => $adapter) {
+            $factories[$name] = $adapter->getRedisOrFail(...);
+        }
+
+        // Creating a transport can already connect, so one that is down must not hide the others
+        foreach ($this->queueRegistry->getNames() as $name) {
+            $factories['messenger.transport.' . $name] = function () use ($name): ?object {
+                $adapter = $this->queueRegistry->get($name);
+
+                return $adapter instanceof RedisQueueAdapter ? $adapter->getRedisConnection() : null;
+            };
+        }
+
+        foreach (array_keys($this->redisConnections->getProvidedServices()) as $name) {
+            $factories[$name] = fn (): object => $this->redisConnections->get($name);
+        }
+
+        return $factories;
     }
 
     /**

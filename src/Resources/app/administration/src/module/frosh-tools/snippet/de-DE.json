@@ -1007,6 +1007,7 @@
                     "redis": "Redis",
                     "database": "Datenbank"
                 },
+                "usedBy": "Verwendet von",
                 "noRedis": "Keine Redis-Verbindungen gemeldet"
             },
             "fastly": {

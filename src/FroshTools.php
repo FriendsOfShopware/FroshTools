@@ -10,6 +10,7 @@ use Frosh\Tools\DependencyInjection\CacheCompilerPass;
 use Frosh\Tools\DependencyInjection\DisableElasticsearchCompilerPass;
 use Frosh\Tools\DependencyInjection\FailureTransportCompilerPass;
 use Frosh\Tools\DependencyInjection\FroshToolsExtension;
+use Frosh\Tools\DependencyInjection\RedisConnectionCompilerPass;
 use Frosh\Tools\DependencyInjection\SymfonyConfigCompilerPass;
 use Shopware\Core\Framework\Api\Acl\Role\AclRoleCollection;
 use Shopware\Core\Framework\Context;
@@ -19,6 +20,7 @@ use Shopware\Core\Framework\Plugin\Context\InstallContext;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
 use Shopware\Core\Framework\Plugin\Context\UpdateContext;
 use Shopware\Core\System\Integration\IntegrationCollection;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 class FroshTools extends Plugin
@@ -30,6 +32,8 @@ class FroshTools extends Plugin
         $container->addCompilerPass(new SymfonyConfigCompilerPass());
         $container->addCompilerPass(new DisableElasticsearchCompilerPass());
         $container->addCompilerPass(new FailureTransportCompilerPass());
+        // Runs after Shopware's own passes, which register the Redis connections
+        $container->addCompilerPass(new RedisConnectionCompilerPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, -10);
     }
 
     public function install(InstallContext $installContext): void

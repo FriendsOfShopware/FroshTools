@@ -129,6 +129,44 @@ describe('frosh-tools-tab-statistics', () => {
         wrapper.unmount();
     });
 
+    it('lists everything that uses a Redis server', async () => {
+        const service = {
+            getCacheStatistics: vi.fn().mockResolvedValue({
+                ...CACHE_STATS,
+                redis: [
+                    {
+                        name: 'messenger.transport.async',
+                        usedBy: [
+                            'messenger.transport.async',
+                            'shopware.increment.user_activity',
+                        ],
+                        version: '7.2.0',
+                        uptime: 60,
+                        hits: 9,
+                        misses: 1,
+                        hitRate: 90,
+                        usedMemory: 1024,
+                        peakMemory: 2048,
+                        maxMemory: 0,
+                        evictedKeys: 0,
+                        expiredKeys: 0,
+                        totalKeys: 3,
+                        connectedClients: 1,
+                        opsPerSec: 1,
+                    },
+                ],
+            }),
+            getDatabaseStatistics: vi.fn().mockResolvedValue(DB_STATS),
+        };
+        const wrapper = await createWrapper({ section: 'redis', service });
+        await flushPromises();
+        expect(wrapper.find('.frosh-tab-statistics__used-by').text()).toBe(
+            'Used by: messenger.transport.async, shopware.increment.user_activity'
+        );
+        expect(wrapper.find('ft-empty-stub').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
     it('shows a partial database failure and retries without dropping PHP data', async () => {
         allowConsoleMessage('[frosh-tools] failed to load database statistics');
         const service = {
