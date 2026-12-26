@@ -1230,6 +1230,7 @@
         "scheduledTasksRegisterSucceed": "Geplante Aufgaben registriert",
         "scheduledTasksRegisterFailed": "Es ist ein Fehler beim Registrieren aufgetreten",
         "symfonyScheduler": {
+            "bridgeNotice": "Die geplanten Aufgaben von Shopware wurden vom Symfony Scheduler ausgeführt. Dieser aktualisiert Status, letzte und nächste Ausführung in dieser Tabelle nicht. Den aktuellen Zeitplan zeigt die Tabelle „Symfony Scheduler: {name}“ weiter unten.",
             "title": "Symfony Scheduler: {name}",
             "trigger": "Trigger",
             "transports": "Transports",
