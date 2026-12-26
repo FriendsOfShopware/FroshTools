@@ -63,39 +63,36 @@ class CacheStatisticsServiceTest extends TestCase
 
     public function testBrokenQueueTransportDoesNotHideOtherConnections(): void
     {
-        $queueRegistry = static::createStub(QueueRegistry::class);
-        $queueRegistry->method('all')->willThrowException(new \InvalidArgumentException('No transport supports the given DSN'));
-
         $service = $this->createService(
+            queues: ['async' => null, 'failed' => $this->createRedis('queue')],
             connections: ['shopware.redis.connections.up' => fn () => $this->createRedis('up')],
-            queueRegistry: $queueRegistry,
         );
 
-        static::assertSame(['shopware.redis.connections.up'], array_column($service->getRedisStatistics(), 'name'));
+        static::assertSame(
+            ['messenger.transport.failed', 'shopware.redis.connections.up'],
+            array_column($service->getRedisStatistics(), 'name'),
+        );
     }
 
     /**
-     * @param array<string, \Redis> $queues
+     * @param array<string, \Redis|null> $queues null for a transport that cannot be created
      * @param array<string, \Closure(): \Redis> $connections
      */
     private function createService(
         ArrayAdapter|RedisAdapter $cache = new ArrayAdapter(),
         array $queues = [],
         array $connections = [],
-        ?QueueRegistry $queueRegistry = null,
     ): CacheStatisticsService {
         $cacheRegistry = new CacheRegistry();
         $cacheRegistry->addAdapter('cache.object', new CacheAdapter($cache));
 
-        if ($queueRegistry === null) {
-            $adapters = [];
-            foreach ($queues as $name => $redis) {
-                $adapters[$name] = new RedisQueueAdapter($name, $this->createTransport($redis));
-            }
+        $queueRegistry = static::createStub(QueueRegistry::class);
+        $queueRegistry->method('getNames')->willReturn(array_keys($queues));
+        $queueRegistry->method('get')->willReturnCallback(function (string $name) use ($queues): RedisQueueAdapter {
+            $redis = $queues[$name] ?? throw new \InvalidArgumentException('Redis connection failed');
 
-            $queueRegistry = static::createStub(QueueRegistry::class);
-            $queueRegistry->method('all')->willReturn($adapters);
-        }
+            return new RedisQueueAdapter($name, $this->createTransport($redis));
+        });
 
         return new CacheStatisticsService($cacheRegistry, $queueRegistry, new ServiceLocator($connections));
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Frosh\Tools\Components;
 
-use Frosh\Tools\Components\Queue\QueueAdapter;
 use Frosh\Tools\Components\Queue\QueueRegistry;
 use Frosh\Tools\Components\Queue\RedisQueueAdapter;
 use Frosh\Tools\DependencyInjection\RedisConnectionCompilerPass;
@@ -242,7 +241,7 @@ class CacheStatisticsService
     }
 
     /**
-     * @return array<string, \Closure(): object>
+     * @return array<string, \Closure(): ?object>
      */
     private function getRedisConnectionFactories(): array
     {
@@ -252,10 +251,13 @@ class CacheStatisticsService
             $factories[$name] = $adapter->getRedisOrFail(...);
         }
 
-        foreach ($this->getQueueAdapters() as $name => $adapter) {
-            if ($adapter instanceof RedisQueueAdapter) {
-                $factories['messenger.transport.' . $name] = $adapter->getRedisConnection(...);
-            }
+        // Creating a transport can already connect, so one that is down must not hide the others
+        foreach ($this->queueRegistry->getNames() as $name) {
+            $factories['messenger.transport.' . $name] = function () use ($name): ?object {
+                $adapter = $this->queueRegistry->get($name);
+
+                return $adapter instanceof RedisQueueAdapter ? $adapter->getRedisConnection() : null;
+            };
         }
 
         foreach (array_keys($this->redisConnections->getProvidedServices()) as $name) {
@@ -263,19 +265,6 @@ class CacheStatisticsService
         }
 
         return $factories;
-    }
-
-    /**
-     * @return array<string, QueueAdapter>
-     */
-    private function getQueueAdapters(): array
-    {
-        try {
-            return $this->queueRegistry->all();
-        } catch (\Throwable) {
-            // A single misconfigured transport must not hide the other Redis connections
-            return [];
-        }
     }
 
     /**
