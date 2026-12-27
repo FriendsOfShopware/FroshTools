@@ -24,6 +24,14 @@ class SymfonySchedulerCheckerTest extends TestCase
         static::assertCount(0, $collection);
     }
 
+    public function testShopwareBridgeIsLeftToTheTaskChecker(): void
+    {
+        $schedule = $this->schedule(name: 'shopware', checkpoint: '-2 days', dueDates: ['-1 day']);
+        $schedule->shopwareBridge = true;
+
+        static::assertCount(0, $this->collect([$schedule]));
+    }
+
     public function testDueMessageWithinGraceIsOk(): void
     {
         $result = $this->collectOne([

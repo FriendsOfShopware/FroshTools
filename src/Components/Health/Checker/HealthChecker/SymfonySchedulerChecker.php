@@ -34,7 +34,12 @@ class SymfonySchedulerChecker implements HealthCheckerInterface, CheckerInterfac
 
     public function collect(HealthCollection $collection): void
     {
-        $schedules = $this->collector->collect();
+        // The TaskChecker already covers Shopware's own tasks. It also knows whether they are run by
+        // `scheduled-task:run` instead, which leaves an old checkpoint behind.
+        $schedules = array_filter(
+            $this->collector->collect(),
+            static fn (ScheduleStruct $schedule) => !$schedule->shopwareBridge,
+        );
 
         // Without a single schedule the component is unused here, so a permanently green row
         // would only add noise to the health list.

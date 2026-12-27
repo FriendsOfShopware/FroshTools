@@ -9,12 +9,17 @@ use Frosh\Tools\Components\Scheduler\SymfonyScheduleCollector;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Shopware\Core\Framework\Adapter\Cache\InvalidateCacheTask;
+use Shopware\Core\Framework\Log\ScheduledTask\LogCleanupTask;
 use Shopware\Core\Framework\MessageQueue\ScheduledTask\SymfonyBridge\ScheduleProvider;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Message\RedispatchMessage;
+use Symfony\Component\Scheduler\Generator\MessageGenerator;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
@@ -124,24 +129,43 @@ class SymfonyScheduleCollectorTest extends TestCase
         static::assertSame([], $schedules[0]->messages);
     }
 
-    public function testCollectSkipsTheShopwareScheduledTaskBridge(): void
+    public function testCollectSkipsTheShopwareBridgeWhenItWasNeverConsumed(): void
     {
-        if (!class_exists(ScheduleProvider::class)) {
-            static::markTestSkipped('The Shopware scheduled task bridge is not available.');
+        $collector = $this->createBridgeCollector(new ArrayAdapter());
+
+        static::assertSame([], $collector->collect());
+        static::assertNull($collector->getShopwareNextRunDate());
+    }
+
+    public function testCollectListsTheShopwareBridgeOnceAWorkerConsumedIt(): void
+    {
+        $clock = new MockClock('2026-01-01 10:00:00');
+        $cache = new ArrayAdapter();
+        $generator = new MessageGenerator($this->createBridgeProvider($cache), 'shopware', $clock);
+
+        // Starts the schedule, then triggers the 5 minute task five times
+        iterator_to_array($generator->getMessages(), false);
+        $clock->sleep(25 * 60);
+        static::assertCount(5, iterator_to_array($generator->getMessages(), false));
+
+        $collector = $this->createBridgeCollector($cache);
+        $schedules = $collector->collect();
+
+        static::assertCount(1, $schedules);
+        static::assertTrue($schedules[0]->shopwareBridge);
+        static::assertSame('10:25', $schedules[0]->checkpoint?->format('H:i'));
+
+        $nextRunDates = [];
+        foreach ($schedules[0]->messages as $message) {
+            $nextRunDates[$message->label] = $message->nextRunDate?->format('H:i');
         }
 
-        $provider = new ScheduleProvider(
-            [],
-            $this->createStub(Connection::class),
-            $this->createStub(CacheInterface::class),
-            new LockFactory(new InMemoryStore()),
-        );
-
-        $schedules = (new SymfonyScheduleCollector(new ServiceLocator([
-            'shopware' => static fn () => $provider,
-        ])))->collect();
-
-        static::assertSame([], $schedules);
+        // The hourly task is due one hour after the schedule was started, not after the checkpoint
+        static::assertSame([
+            InvalidateCacheTask::getTaskName() => '10:30',
+            LogCleanupTask::getTaskName() => '11:00',
+        ], $nextRunDates);
+        static::assertSame('10:30', $collector->getShopwareNextRunDate()?->format('H:i'));
     }
 
     public function testFindRecurringMessage(): void
@@ -152,6 +176,33 @@ class SymfonyScheduleCollectorTest extends TestCase
         static::assertSame($recurringMessage, $collector->findRecurringMessage('example', $recurringMessage->getId()));
         static::assertNull($collector->findRecurringMessage('example', 'unknown'));
         static::assertNull($collector->findRecurringMessage('unknown', $recurringMessage->getId()));
+    }
+
+    private function createBridgeCollector(CacheInterface $cache): SymfonyScheduleCollector
+    {
+        $provider = $this->createBridgeProvider($cache);
+
+        return new SymfonyScheduleCollector(new ServiceLocator(['shopware' => static fn () => $provider]));
+    }
+
+    private function createBridgeProvider(CacheInterface $cache): ScheduleProvider
+    {
+        if (!class_exists(ScheduleProvider::class)) {
+            static::markTestSkipped('The Shopware scheduled task bridge is not available.');
+        }
+
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociativeIndexed')->willReturn([
+            LogCleanupTask::getTaskName() => ['run_interval' => 3600, 'status' => 'scheduled'],
+            InvalidateCacheTask::getTaskName() => ['run_interval' => 300, 'status' => 'scheduled'],
+        ]);
+
+        return new ScheduleProvider(
+            [new LogCleanupTask(), new InvalidateCacheTask()],
+            $connection,
+            $cache,
+            new LockFactory(new InMemoryStore()),
+        );
     }
 
     /**

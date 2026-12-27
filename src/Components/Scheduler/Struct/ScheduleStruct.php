@@ -17,6 +17,7 @@ class ScheduleStruct extends Struct
         public ?\DateTimeImmutable $checkpoint = null,
         public array $messages = [],
         public ?string $error = null,
+        public bool $shopwareBridge = false,
     ) {
     }
 }

@@ -43,6 +43,15 @@
         :count="visibleItems ? visibleItems.length : null"
         flush
     >
+        <div
+            v-if="shopwareBridge"
+            class="frosh-tab-scheduled__notice"
+        >
+            <ft-icon name="alert"/>
+            <span>
+                {{ $t('frosh-tools.symfonyScheduler.bridgeNotice', { name: shopwareBridge.name }) }}
+            </span>
+        </div>
         <ft-empty
             v-if="!items"
             loading

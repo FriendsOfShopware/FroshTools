@@ -4,6 +4,16 @@
         white-space: nowrap;
     }
 
+    &__notice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        background: var(--ft-info-soft);
+        border-bottom: 1px solid var(--ft-divider);
+        color: var(--ft-text);
+    }
+
     &__menu-wrap {
         position: relative;
         display: inline-block;

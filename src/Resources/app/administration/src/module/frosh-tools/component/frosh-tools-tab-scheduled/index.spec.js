@@ -154,6 +154,22 @@ describe('frosh-tools-tab-scheduled symfony scheduler', () => {
         expect(wrapper.findAll('tbody tr')).toHaveLength(TASKS.length);
     });
 
+    it('explains outdated task times when symfony runs the shopware tasks', async () => {
+        const notice = '.frosh-tab-scheduled__notice';
+
+        const custom = await createWrapper({ schedules: SCHEDULES });
+        await flushPromises();
+        expect(custom.find(notice).exists()).toBe(false);
+
+        const bridge = await createWrapper({
+            schedules: [
+                { ...SCHEDULES[0], name: 'shopware', shopwareBridge: true },
+            ],
+        });
+        await flushPromises();
+        expect(bridge.find(notice).exists()).toBe(true);
+    });
+
     it('renders one row per recurring message', async () => {
         const wrapper = await createWrapper({ schedules: SCHEDULES });
         await flushPromises();

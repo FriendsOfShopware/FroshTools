@@ -67,6 +67,14 @@ Component.register('frosh-tools-tab-scheduled', {
             return this.acl.can(PRIVILEGE.SCHEDULED_TASK_UPDATE);
         },
 
+        // Only listed by the API once a worker has consumed the Shopware schedule
+        shopwareBridge() {
+            return (
+                this.schedules?.find((schedule) => schedule.shopwareBridge) ??
+                null
+            );
+        },
+
         visibleSchedules() {
             if (!Array.isArray(this.schedules)) return [];
 

@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Frosh\Tools\Components\Health\Checker\CheckerInterface;
 use Frosh\Tools\Components\Health\HealthCollection;
 use Frosh\Tools\Components\Health\SettingsResult;
+use Frosh\Tools\Components\Scheduler\SymfonyScheduleCollector;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
@@ -18,6 +19,7 @@ class TaskChecker implements HealthCheckerInterface, CheckerInterface
         private readonly Connection $connection,
         private readonly ParameterBagInterface $parameterBag,
         private readonly SystemConfigService $configService,
+        private readonly SymfonyScheduleCollector $scheduleCollector,
     ) {
     }
 
@@ -48,13 +50,17 @@ class TaskChecker implements HealthCheckerInterface, CheckerInterface
 
         $tasks = array_filter($tasks, static fn (array $task) => new \DateTimeImmutable($task['next_execution_time']) < $taskDateLimit);
 
-        if ($tasks === []) {
+        // The Symfony Scheduler runs the tasks without updating the table, so outdated rows only
+        // mean that tasks are overdue when its schedule has fallen behind as well
+        $schedulerNextRun = $tasks === [] ? null : $this->scheduleCollector->getShopwareNextRunDate();
+
+        if ($tasks === [] || ($schedulerNextRun !== null && $schedulerNextRun >= $taskDateLimit)) {
             $collection->add(SettingsResult::ok('scheduled_task', 'Scheduled tasks overdue', '0 mins', $recommended));
 
             return;
         }
 
-        $maxTaskNextExecTime = 0;
+        $maxTaskNextExecTime = $schedulerNextRun?->getTimestamp() ?? 0;
 
         foreach ($tasks as $task) {
             $maxTaskNextExecTime = max((new \DateTimeImmutable($task['next_execution_time']))->getTimestamp(), $maxTaskNextExecTime);
