@@ -68,8 +68,10 @@ class ScheduledTasksTool extends McpToolResponse
         $criteria = new Criteria();
         $criteria->addSorting(new FieldSorting('nextExecutionTime'));
 
+        $scheduledTasks = $this->scheduledTaskRepository->search($criteria, $context)->getEntities();
+
         $tasks = [];
-        foreach ($this->scheduledTaskRepository->search($criteria, $context)->getEntities() as $task) {
+        foreach ($scheduledTasks as $task) {
             $overdue = !$schedulerIsHealthy && $task->getNextExecutionTime() < $overdueBefore && $this->isExpectedToRun($task->getStatus(), $task->getScheduledTaskClass());
 
             if ($onlyProblems && !$overdue && $task->getStatus() !== ScheduledTaskDefinition::STATUS_FAILED) {
