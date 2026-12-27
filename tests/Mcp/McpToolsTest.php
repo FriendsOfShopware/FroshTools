@@ -138,11 +138,16 @@ class McpToolsTest extends IntegrationTestCase
         ]);
 
         $this->authenticate([FroshToolsPrivileges::READ]);
-        $findings = $this->call(DataIntegrityTool::class);
+        $findings = $this->call(DataIntegrityTool::class, ['refresh' => true]);
 
         static::assertSame('1', array_column($findings->data, 'current', 'id')['rule-invalid']);
         static::assertNotContains(SettingsResult::GREEN, array_column($findings->data, 'state'));
         static::assertSame('Missing privilege: rule:read', $this->call(DataIntegrityTool::class, ['checkId' => 'rule-invalid'])->error?->message);
+
+        $connection->executeStatement('UPDATE `rule` SET invalid = 0');
+        static::assertContains('rule-invalid', array_column($this->call(DataIntegrityTool::class)->data, 'id'), 'The result should be cached');
+        static::assertNotContains('rule-invalid', array_column($this->call(DataIntegrityTool::class, ['refresh' => true])->data, 'id'));
+        $connection->executeStatement('UPDATE `rule` SET invalid = 1 WHERE id = ?', [Uuid::fromHexToBytes($ruleId)]);
 
         $this->authenticate([FroshToolsPrivileges::READ, 'rule:read']);
         static::assertSame(['entity' => 'rule', 'total' => 1, 'ids' => [$ruleId]], $this->call(DataIntegrityTool::class, ['checkId' => 'rule-invalid'])->data);

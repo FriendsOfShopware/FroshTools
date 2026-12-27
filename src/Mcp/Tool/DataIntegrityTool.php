@@ -22,6 +22,8 @@ use Shopware\Core\Framework\Mcp\Result\McpToolResult;
 use Shopware\Core\Framework\Mcp\Tool\McpToolResponse;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 #[McpTool(
     name: 'frosh-tools-data-integrity',
@@ -35,6 +37,10 @@ class DataIntegrityTool extends McpToolResponse
 {
     private const MAX_LIMIT = 100;
 
+    private const CACHE_KEY = 'frosh-tools-mcp-data-integrity';
+
+    private const CACHE_TTL_SECONDS = 300;
+
     /**
      * @param iterable<CheckerInterface> $dataIntegrityCheckers
      * @param list<string> $ignoredChecks
@@ -44,6 +50,7 @@ class DataIntegrityTool extends McpToolResponse
         #[AutowireIterator('frosh_tools.data_integrity_checker')]
         private readonly iterable $dataIntegrityCheckers,
         private readonly McpContextProvider $contextProvider,
+        private readonly CacheInterface $cacheObject,
         #[Autowire(param: 'frosh_tools.checker.disabled_checks')]
         private readonly array $ignoredChecks = [],
         #[Autowire(param: 'frosh_tools.checker.acknowledged_checks')]
@@ -58,6 +65,8 @@ class DataIntegrityTool extends McpToolResponse
         int $limit = 25,
         #[Schema(description: 'Page of affected records, only used with checkId.', minimum: 1)]
         int $page = 1,
+        #[Schema(description: 'Run the checks again instead of using results from the last 5 minutes, e.g. after fixing a record. The checks are expensive. Not used with checkId.')]
+        bool $refresh = false,
     ): McpToolResult {
         $context = $this->contextProvider->getContext();
 
@@ -71,6 +80,28 @@ class DataIntegrityTool extends McpToolResponse
             return $this->affectedRecords($checkId, $limit, max(1, min(intdiv(\PHP_INT_MAX, $limit), $page)), $context);
         }
 
+        if ($refresh) {
+            $this->cacheObject->delete(self::CACHE_KEY);
+        }
+
+        $report = $this->cacheObject->get(self::CACHE_KEY, function (ItemInterface $cacheItem): array {
+            $cacheItem->expiresAfter(self::CACHE_TTL_SECONDS);
+
+            return $this->runChecks();
+        });
+
+        return $this->successResult($report['findings'], [
+            'checksRun' => $report['checksRun'],
+            'checksWithFindings' => \count($report['findings']),
+            'checkedAt' => $report['checkedAt'],
+        ]);
+    }
+
+    /**
+     * @return array{findings: list<array<string, string>>, checksRun: int, checkedAt: string}
+     */
+    private function runChecks(): array
+    {
         $collection = DataIntegrityCollection::fromCheckers($this->dataIntegrityCheckers, $this->ignoredChecks, $this->acknowledgedChecks);
 
         $findings = [];
@@ -80,7 +111,11 @@ class DataIntegrityTool extends McpToolResponse
             }
         }
 
-        return $this->successResult($findings, ['checksRun' => $collection->count(), 'checksWithFindings' => \count($findings)]);
+        return [
+            'findings' => $findings,
+            'checksRun' => $collection->count(),
+            'checkedAt' => (new \DateTimeImmutable())->format(\DATE_ATOM),
+        ];
     }
 
     private function affectedRecords(string $checkId, int $limit, int $page, Context $context): McpToolResult
