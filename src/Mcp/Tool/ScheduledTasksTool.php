@@ -49,7 +49,7 @@ class ScheduledTasksTool extends McpToolResponse
     }
 
     public function __invoke(
-        #[Schema(description: 'Return only tasks that failed or are overdue.')]
+        #[Schema(description: 'Return only tasks and schedules that failed, are overdue or were never consumed by a worker.')]
         bool $onlyProblems = false,
     ): McpToolResult {
         $context = $this->contextProvider->getContext();
@@ -90,7 +90,7 @@ class ScheduledTasksTool extends McpToolResponse
 
         return $this->successResult([
             'tasks' => $tasks,
-            'symfonySchedules' => $this->getSymfonySchedules($onlyProblems),
+            'symfonySchedules' => $this->getSymfonySchedules($onlyProblems, $overdueBefore),
         ], [
             'graceMinutes' => $graceMinutes,
             // The execution times of the tasks are outdated then
@@ -111,18 +111,30 @@ class ScheduledTasksTool extends McpToolResponse
     /**
      * @return list<array<string, mixed>>
      */
-    private function getSymfonySchedules(bool $onlyProblems): array
+    private function getSymfonySchedules(bool $onlyProblems, \DateTimeImmutable $overdueBefore): array
     {
         $schedules = [];
         foreach ($this->scheduleCollector->collect() as $schedule) {
             // Mirrors the scheduled tasks above
-            if ($schedule->shopwareBridge || ($onlyProblems && $schedule->error === null)) {
+            if ($schedule->shopwareBridge) {
+                continue;
+            }
+
+            // Only a stateful schedule tells whether a worker consumes it, see SymfonySchedulerChecker
+            $neverConsumed = $schedule->stateful && $schedule->checkpoint === null;
+            // Messages are sorted by their next run date, which is computed from the checkpoint
+            $nextRunDate = ($schedule->messages[0] ?? null)?->nextRunDate;
+            $overdue = $schedule->stateful && !$neverConsumed && $nextRunDate !== null && $nextRunDate < $overdueBefore;
+
+            if ($onlyProblems && $schedule->error === null && !$neverConsumed && !$overdue) {
                 continue;
             }
 
             $schedules[] = [
                 'name' => $schedule->name,
                 'error' => $schedule->error,
+                'overdue' => $overdue,
+                'neverConsumed' => $neverConsumed,
                 'messages' => array_map(static fn (RecurringMessageStruct $message) => [
                     'label' => $message->label,
                     'trigger' => $message->trigger,

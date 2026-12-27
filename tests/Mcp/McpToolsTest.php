@@ -10,6 +10,9 @@ use Frosh\Tools\Components\Health\SettingsResult;
 use Frosh\Tools\Components\Queue\QueueAdapter;
 use Frosh\Tools\Components\Queue\QueueMessage;
 use Frosh\Tools\Components\Queue\QueueRegistry;
+use Frosh\Tools\Components\Scheduler\Struct\RecurringMessageStruct;
+use Frosh\Tools\Components\Scheduler\Struct\ScheduleStruct;
+use Frosh\Tools\Components\Scheduler\SymfonyScheduleCollector;
 use Frosh\Tools\Mcp\Tool\DataIntegrityTool;
 use Frosh\Tools\Mcp\Tool\HealthTool;
 use Frosh\Tools\Mcp\Tool\LogFilesTool;
@@ -30,6 +33,7 @@ use Shopware\Core\Framework\Mcp\Result\McpToolResult;
 use Shopware\Core\Framework\Mcp\Tool\McpToolResponse;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\PlatformRequest;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -233,6 +237,37 @@ class McpToolsTest extends IntegrationTestCase
         static::assertNull($problems->error);
         static::assertSame(['log_entry.cleanup' => true, 'cart.cleanup' => false], array_column($problems->data['tasks'], 'overdue', 'name'));
         static::assertGreaterThan(2, \count($this->call(ScheduledTasksTool::class)->data['tasks']));
+    }
+
+    public function testScheduledTasksReportSymfonySchedulesWithoutAWorker(): void
+    {
+        $collector = $this->createStub(SymfonyScheduleCollector::class);
+        $now = new \DateTimeImmutable();
+        $due = static fn (string $modify) => [new RecurringMessageStruct(label: 'job', nextRunDate: $now->modify($modify))];
+        $collector->method('collect')->willReturn([
+            new ScheduleStruct('healthy', true, $now, $due('+1 hour')),
+            new ScheduleStruct('stopped', true, $now->modify('-3 hours'), $due('-2 hours')),
+            new ScheduleStruct('never', true, null, $due('+1 hour')),
+            new ScheduleStruct('stateless', false, null, $due('+1 hour')),
+            new ScheduleStruct('broken', error: 'boom'),
+        ]);
+
+        $this->authenticate([FroshToolsPrivileges::SCHEDULED_TASK_READ, 'scheduled_task:read']);
+        $container = static::getContainer();
+        $tool = new ScheduledTasksTool(
+            $container->get('scheduled_task.repository'),
+            $collector,
+            $container->get(SystemConfigService::class),
+            $container->get('parameter_bag'),
+            $container->get(McpContextProvider::class),
+        );
+
+        $schedules = $tool(true)->data['symfonySchedules'];
+
+        static::assertSame(['stopped', 'never', 'broken'], array_column($schedules, 'name'));
+        static::assertSame([true, false, false], array_column($schedules, 'overdue'));
+        static::assertSame([false, true, false], array_column($schedules, 'neverConsumed'));
+        static::assertCount(5, $tool()->data['symfonySchedules']);
     }
 
     private function queueMessages(QueueAdapter $adapter): McpToolResult

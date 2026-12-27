@@ -18,12 +18,17 @@ parameters:
             message: "#Call to deprecated method getPaymentMethodHandler\\(\\) of class Shopware\\\\Core\\\\Checkout\\\\Payment\\\\Cart\\\\PaymentHandler\\\\PaymentHandlerRegistry#"
         # The MCP tools are only registered when Shopware has the MCP helpers, older versions lack the classes.
         -
+            message: "#(Shopware\\\\Core\\\\Framework\\\\Mcp|Mcp\\\\(Capability|Schema))\\\\#"
             identifiers:
                 - attribute.notFound
                 - class.notFound
-                - method.notFound
             path: src/Mcp/Tool/*
         -
+            identifier: method.notFound
+            message: "#::(successResult|errorResult|requirePrivilegeResult)\\(\\)#"
+            path: src/Mcp/Tool/*
+        -
+            message: "#McpToolResponse#"
             identifiers:
                 - class.notFound
                 - function.alreadyNarrowedType

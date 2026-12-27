@@ -100,16 +100,13 @@ class LogReader
         $skipped = 0;
 
         foreach ($this->readEntries($filePath, $scanLimitReached) as $entry) {
-            // Entries are read backwards in time, everything that follows is older
-            if ($since !== null && $entry['date'] !== null && $entry['date'] < $since) {
-                break;
-            }
-
             if (($since !== null || $until !== null) && $entry['date'] === null) {
                 continue;
             }
 
-            if ($until !== null && $entry['date'] > $until) {
+            // Parallel processes and buffering handlers write entries out of order, so an older entry
+            // does not mean that only older ones follow
+            if (($since !== null && $entry['date'] < $since) || ($until !== null && $entry['date'] > $until)) {
                 continue;
             }
 

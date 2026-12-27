@@ -80,6 +80,16 @@ class LogReaderTest extends TestCase
         static::assertSame(['WARNING', 'ERROR'], array_column($result['entries'], 'level'));
     }
 
+    public function testTimeRangeFindsEntriesWrittenOutOfOrder(): void
+    {
+        (new Filesystem())->dumpFile($this->logDir . '/dev.log', <<<'LOG'
+            [2026-01-01T10:00:00+00:00] app.ERROR: Newer [] []
+            [2026-01-01T09:00:00+00:00] app.INFO: Older [] []
+            LOG);
+
+        static::assertSame(['ERROR'], array_column($this->search(since: '2026-01-01T09:30:00+00:00')['entries'], 'level'));
+    }
+
     public function testFiltersByTextInMessageAndStackTrace(): void
     {
         static::assertSame(['CRITICAL'], array_column($this->search(query: 'database')['entries'], 'level'));
