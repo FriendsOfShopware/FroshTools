@@ -72,4 +72,24 @@ class SettingsResult extends Struct
 
         return $me;
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function toToolData(): array
+    {
+        $data = [
+            'id' => $this->id,
+            'name' => $this->snippet,
+            'state' => $this->state,
+            'current' => $this->current,
+            'recommended' => $this->recommended,
+        ];
+
+        if ($this->acknowledgement !== '') {
+            $data['acknowledgement'] = $this->acknowledgement;
+        }
+
+        return $data;
+    }
 }

@@ -1,5 +1,7 @@
 parameters:
     level: 8
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
     paths:
         - src
     reportUnmatchedIgnoredErrors: false
@@ -14,5 +16,18 @@ parameters:
         -
             identifier: method.deprecated
             message: "#Call to deprecated method getPaymentMethodHandler\\(\\) of class Shopware\\\\Core\\\\Checkout\\\\Payment\\\\Cart\\\\PaymentHandler\\\\PaymentHandlerRegistry#"
+        # The MCP tools are only registered when Shopware has the MCP helpers, older versions lack the classes.
+        -
+            identifiers:
+                - attribute.notFound
+                - class.notFound
+                - method.notFound
+            path: src/Mcp/Tool/*
+        -
+            identifiers:
+                - class.notFound
+                - function.alreadyNarrowedType
+                - function.impossibleType
+            path: src/Resources/config/services.php
     excludePaths:
         - vendor (?)

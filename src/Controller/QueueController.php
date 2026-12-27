@@ -7,9 +7,8 @@ namespace Frosh\Tools\Controller;
 use Doctrine\DBAL\Connection;
 use Frosh\Tools\Acl\FroshToolsPrivileges;
 use Frosh\Tools\Components\Queue\FailedMessageRetrier;
+use Frosh\Tools\Components\Queue\QueueOverview;
 use Frosh\Tools\Components\Queue\QueueRegistry;
-use Frosh\Tools\Components\Queue\WorkerHeartbeatListener;
-use Psr\Cache\CacheItemPoolInterface;
 use Shopware\Core\Framework\Increment\IncrementGatewayRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -40,8 +39,7 @@ class QueueController extends AbstractController
         #[Autowire(service: 'messenger.receiver_locator')]
         private readonly ServiceLocator $transportLocator,
         private readonly QueueRegistry $queueRegistry,
-        #[Autowire(service: 'cache.object')]
-        private readonly CacheItemPoolInterface $objectCache,
+        private readonly QueueOverview $queueOverview,
         private readonly FailedMessageRetrier $failedMessageRetrier,
     ) {
     }
@@ -49,28 +47,7 @@ class QueueController extends AbstractController
     #[Route(path: '/queue/transports', name: 'api.frosh.tools.queue.transports', methods: ['GET'])]
     public function transports(): JsonResponse
     {
-        $heartbeats = $this->getWorkerHeartbeats();
-        $transports = [];
-
-        foreach ($this->queueRegistry->all() as $adapter) {
-            $name = $adapter->getName();
-
-            $transports[] = [
-                'name' => $name,
-                'type' => $adapter->getType(),
-                'size' => $adapter->getMessageCount(),
-                'oldestMessageAgeSeconds' => $adapter->getOldestMessageAge(),
-                'workerLastSeenSeconds' => isset($heartbeats[$name]) ? max(0, time() - $heartbeats[$name]) : null,
-                'browsable' => $adapter->isBrowsable(),
-                'requeuesOnBrowse' => $adapter->requeuesOnBrowse(),
-                'removable' => $adapter->supportsRemove(),
-                'retryable' => $adapter->supportsRetry(),
-                'failureTransport' => $this->queueRegistry->isFailureTransport($name),
-                'purgeable' => $adapter->supportsPurge(),
-            ];
-        }
-
-        return new JsonResponse($transports);
+        return new JsonResponse($this->queueOverview->getTransports());
     }
 
     #[Route(path: '/queue/transport/{name}/messages/{id}/retry', name: 'api.frosh.tools.queue.message.retry', requirements: ['id' => '.+'], defaults: ['_acl' => [FroshToolsPrivileges::QUEUE_UPDATE]], methods: ['POST'])]
@@ -203,21 +180,6 @@ class QueueController extends AbstractController
         }
 
         return $result === null ? new JsonResponse(null, Response::HTTP_NO_CONTENT) : new JsonResponse($result);
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    private function getWorkerHeartbeats(): array
-    {
-        try {
-            $item = $this->objectCache->getItem(WorkerHeartbeatListener::CACHE_KEY);
-            $heartbeats = $item->isHit() ? $item->get() : [];
-
-            return \is_array($heartbeats) ? $heartbeats : [];
-        } catch (\Throwable) {
-            return [];
-        }
     }
 
     /**

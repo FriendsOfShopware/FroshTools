@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Frosh\Tools\Controller;
 
 use Frosh\Tools\Acl\FroshToolsPrivileges;
-use Frosh\Tools\Components\AcknowledgedChecks;
 use Frosh\Tools\Components\Health\Checker\CheckerInterface;
 use Frosh\Tools\Components\Health\Checker\DataIntegrityChecker\AffectedEntitiesProviderInterface;
 use Frosh\Tools\Components\Health\DataIntegrityCollection;
@@ -57,31 +56,13 @@ class HealthController extends AbstractController
     #[Route(path: '/health/status', name: 'api.frosh.tools.health.status', methods: ['GET'])]
     public function status(): JsonResponse
     {
-        $collection = new HealthCollection();
-        foreach ($this->healthCheckers as $checker) {
-            $checker->collect($collection);
-        }
-
-        AcknowledgedChecks::apply($collection, $this->acknowledgedChecks);
-        $collection->sortByState();
-        $collection->removeByIds($this->ignoredChecks);
-
-        return new JsonResponse($collection);
+        return new JsonResponse(HealthCollection::fromCheckers($this->healthCheckers, $this->ignoredChecks, $this->acknowledgedChecks));
     }
 
     #[Route(path: '/performance/status', name: 'api.frosh.tools.performance.status', methods: ['GET'])]
     public function performanceStatus(): JsonResponse
     {
-        $collection = new PerformanceCollection();
-        foreach ($this->performanceCheckers as $checker) {
-            $checker->collect($collection);
-        }
-
-        AcknowledgedChecks::apply($collection, $this->acknowledgedChecks);
-        $collection->sortByState();
-        $collection->removeByIds($this->ignoredChecks);
-
-        return new JsonResponse($collection);
+        return new JsonResponse(PerformanceCollection::fromCheckers($this->performanceCheckers, $this->ignoredChecks, $this->acknowledgedChecks));
     }
 
     #[Route(path: '/data-integrity/status', name: 'api.frosh.tools.data-integrity.status', methods: ['GET'])]
@@ -94,16 +75,7 @@ class HealthController extends AbstractController
         return $this->cacheObject->get(self::DATA_INTEGRITY_CACHE_KEY, function (ItemInterface $cacheItem) {
             $cacheItem->expiresAfter(self::DATA_INTEGRITY_CACHE_TTL_SECONDS);
 
-            $collection = new DataIntegrityCollection();
-            foreach ($this->dataIntegrityCheckers as $checker) {
-                $checker->collect($collection);
-            }
-
-            AcknowledgedChecks::apply($collection, $this->acknowledgedChecks);
-            $collection->sortByState();
-            $collection->removeByIds($this->ignoredChecks);
-
-            return new JsonResponse($collection);
+            return new JsonResponse(DataIntegrityCollection::fromCheckers($this->dataIntegrityCheckers, $this->ignoredChecks, $this->acknowledgedChecks));
         });
     }
 

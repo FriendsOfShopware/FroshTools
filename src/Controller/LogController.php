@@ -6,10 +6,9 @@ namespace Frosh\Tools\Controller;
 
 use Frosh\Tools\Acl\FroshToolsPrivileges;
 use Frosh\Tools\Components\LineReader;
+use Frosh\Tools\Components\Log\LogReader;
 use Shopware\Core\Framework\Routing\RoutingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,19 +20,15 @@ class LogController extends AbstractController
     // https://regex101.com/r/bp4YYL/1
     private const LINE_MATCH = '/\[(?<date>.*)] (?<channel>.*)\.(?<level>(DEBUG|INFO|NOTICE|WARNING|ERROR|CRITICAL|ALERT|EMERGENCY)):(?<message>.*)/m';
 
-    private readonly string $logDir;
-
     public function __construct(
-        #[Autowire(param: 'kernel.logs_dir')]
-        string $logDir,
+        private readonly LogReader $logReader,
     ) {
-        $this->logDir = rtrim($logDir, '/') . '/';
     }
 
     #[Route(path: '/logs/files', name: 'api.frosh.tools.logs.files', methods: ['GET'])]
     public function getLogFiles(): JsonResponse
     {
-        return new JsonResponse($this->getFiles());
+        return new JsonResponse(array_map(static fn (array $file) => ['name' => $file['name']], $this->logReader->getFiles()));
     }
 
     #[Route(path: '/logs/file', name: 'api.frosh.tools.logs.file-listing', methods: ['GET'])]
@@ -83,41 +78,11 @@ class LogController extends AbstractController
 
         $fileName = $request->query->get('file');
 
-        // prevent path travel
-        $files = array_column($this->getFiles(), 'name');
-        if (!\in_array($fileName, $files, true)) {
+        $filePath = \is_string($fileName) ? $this->logReader->getFilePath($fileName) : null;
+        if ($filePath === null) {
             throw RoutingException::missingRequestParameter('file');
         }
 
-        return $this->logDir . $fileName;
-    }
-
-    /**
-     * @return array{name: string}[]
-     */
-    private function getFiles(): array
-    {
-        if (!is_dir($this->logDir)) {
-            return [];
-        }
-
-        $finder = new Finder();
-        $finder
-            ->in($this->logDir)
-            ->files()
-            ->ignoreDotFiles(true)
-            ->sortByChangedTime()
-            ->reverseSorting()
-        ;
-
-        $files = [];
-
-        foreach ($finder->getIterator() as $file) {
-            $files[] = [
-                'name' => $file->getRelativePathname(),
-            ];
-        }
-
-        return $files;
+        return $filePath;
     }
 }
