@@ -30,6 +30,7 @@ use Shopware\Core\Framework\Mcp\Result\McpToolResult;
 use Shopware\Core\Framework\Mcp\Tool\McpToolResponse;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\PlatformRequest;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -158,7 +159,8 @@ class McpToolsTest extends IntegrationTestCase
         $logDir = static::getContainer()->getParameter('kernel.logs_dir');
         static::assertIsString($logDir);
         $file = 'frosh-mcp-' . Uuid::randomHex() . '.log';
-        file_put_contents($logDir . '/' . $file, "[2026-01-01T08:00:00+00:00] app.ERROR: Broken [] []\n");
+        // The log directory does not exist until something was logged
+        (new Filesystem())->dumpFile($logDir . '/' . $file, "[2026-01-01T08:00:00+00:00] app.ERROR: Broken [] []\n");
 
         try {
             static::assertContains($file, array_column($this->call(LogFilesTool::class)->data, 'name'));
