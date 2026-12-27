@@ -8,6 +8,12 @@
         grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
         gap: 12px;
     }
+
+    &__used-by {
+        color: var(--ft-text-muted);
+        margin: 0 0 12px;
+        overflow-wrap: anywhere;
+    }
 }
 
 .frosh-stat {

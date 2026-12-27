@@ -81,6 +81,14 @@ class RedisQueueAdapter implements QueueAdapter
         }
     }
 
+    public function getRedisConnection(): \Redis|\RedisCluster
+    {
+        $connection = $this->extractProperty($this->transport, 'connection');
+        \assert(\is_object($connection));
+
+        return $this->getRedis($connection);
+    }
+
     public function isBrowsable(): bool
     {
         return true;
@@ -222,6 +230,11 @@ class RedisQueueAdapter implements QueueAdapter
     private function getRedis(object $connection): \Redis|\RedisCluster
     {
         $getter = \Closure::bind(function () {
+            // Opens lazy connections. Since symfony/redis-messenger 7.4 their redis property is null until then.
+            if (method_exists($this, 'getRedis')) {
+                return $this->getRedis();
+            }
+
             // @phpstan-ignore-next-line property.notFound
             return $this->redis instanceof \Closure ? ($this->redis)() : $this->redis;
         }, $connection, $connection::class);

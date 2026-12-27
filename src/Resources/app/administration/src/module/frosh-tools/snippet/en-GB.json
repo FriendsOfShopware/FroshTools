@@ -1007,6 +1007,7 @@
                     "redis": "Redis",
                     "database": "Database"
                 },
+                "usedBy": "Used by",
                 "noRedis": "No Redis connections reported"
             },
             "fastly": {

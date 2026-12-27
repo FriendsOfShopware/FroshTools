@@ -16,9 +16,9 @@ class QueueRegistry
     private const TRANSPORT_ID_PREFIX = 'messenger.transport.';
 
     /**
-     * @var array<string, QueueAdapter>|null
+     * @var array<string, QueueAdapter>
      */
-    private ?array $adapters = null;
+    private array $adapters = [];
 
     /**
      * @param ServiceLocator<ReceiverInterface> $receiverLocator
@@ -38,39 +38,62 @@ class QueueRegistry
      */
     public function all(): array
     {
-        if ($this->adapters !== null) {
-            return $this->adapters;
+        $adapters = [];
+
+        foreach ($this->getNames() as $name) {
+            $adapters[$name] = $this->get($name);
         }
 
-        $this->adapters = [];
-
-        foreach ($this->getTransportNames() as $name) {
-            $transport = $this->receiverLocator->get($name);
-            $this->adapters[$name] = $this->createAdapter($name, $transport);
-        }
-
-        return $this->adapters;
+        return $adapters;
     }
 
     public function get(string $name): QueueAdapter
     {
-        $adapters = $this->all();
-
-        if (!isset($adapters[$name])) {
+        if (!$this->has($name)) {
             throw new \OutOfBoundsException(\sprintf('Cannot find queue adapter by name %s', $name));
         }
 
-        return $adapters[$name];
+        return $this->adapters[$name] ??= $this->createAdapter($name, $this->receiverLocator->get($name));
     }
 
     public function has(string $name): bool
     {
-        return isset($this->all()[$name]);
+        return \in_array($name, $this->getNames(), true);
     }
 
     public function isFailureTransport(string $name): bool
     {
         return \in_array($name, $this->failureTransportNames, true);
+    }
+
+    /**
+     * The receiver locator contains every transport twice: once by service id
+     * (messenger.transport.async) and once by its alias (async). Prefer the alias.
+     *
+     * @return list<string>
+     */
+    public function getNames(): array
+    {
+        $names = array_keys($this->receiverLocator->getProvidedServices());
+
+        $aliases = array_filter($names, static fn (string $name) => !str_starts_with($name, self::TRANSPORT_ID_PREFIX));
+
+        $missing = [];
+        foreach ($names as $name) {
+            if (!str_starts_with($name, self::TRANSPORT_ID_PREFIX)) {
+                continue;
+            }
+
+            $alias = substr($name, \strlen(self::TRANSPORT_ID_PREFIX));
+            if (!\in_array($alias, $aliases, true)) {
+                $missing[] = $name;
+            }
+        }
+
+        $names = [...$aliases, ...$missing];
+        sort($names);
+
+        return $names;
     }
 
     private function createAdapter(string $name, ReceiverInterface $transport): QueueAdapter
@@ -94,35 +117,5 @@ class QueueRegistry
         }
 
         return new FallbackQueueAdapter($name, $transport);
-    }
-
-    /**
-     * The receiver locator contains every transport twice: once by service id
-     * (messenger.transport.async) and once by its alias (async). Prefer the alias.
-     *
-     * @return list<string>
-     */
-    private function getTransportNames(): array
-    {
-        $names = array_keys($this->receiverLocator->getProvidedServices());
-
-        $aliases = array_filter($names, static fn (string $name) => !str_starts_with($name, self::TRANSPORT_ID_PREFIX));
-
-        $missing = [];
-        foreach ($names as $name) {
-            if (!str_starts_with($name, self::TRANSPORT_ID_PREFIX)) {
-                continue;
-            }
-
-            $alias = substr($name, \strlen(self::TRANSPORT_ID_PREFIX));
-            if (!\in_array($alias, $aliases, true)) {
-                $missing[] = $name;
-            }
-        }
-
-        $names = [...$aliases, ...$missing];
-        sort($names);
-
-        return $names;
     }
 }
