@@ -18,11 +18,14 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
 
     /**
      * @param list<string> $disabledChecks
+     * @param array<string, mixed> $acknowledgedChecks
      */
     public function __construct(
         private readonly ComposerAuditService $composerAuditService,
         #[Autowire(param: 'frosh_tools.checker.disabled_checks')]
         private readonly array $disabledChecks = [],
+        #[Autowire(param: 'frosh_tools.checker.acknowledged_checks')]
+        private readonly array $acknowledgedChecks = [],
     ) {
     }
 
@@ -66,7 +69,7 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
                 continue;
             }
 
-            if (\is_string($advisory['acknowledgement'] ?? null) && $advisory['acknowledgement'] !== '') {
+            if ($this->isAcknowledged($advisory)) {
                 ++$acknowledged;
 
                 continue;
@@ -118,6 +121,25 @@ class ComposerAuditChecker implements HealthCheckerInterface, CheckerInterface
         $collection->add(
             SettingsResult::warning(self::ID, self::SNIPPET, $current, $recommended),
         );
+    }
+
+    /**
+     * @param array<string, mixed> $advisory
+     */
+    private function isAcknowledged(array $advisory): bool
+    {
+        $reasons = [
+            $this->acknowledgedChecks[DependencyAuditChecker::findingId($advisory)] ?? null,
+            $advisory['acknowledgement'] ?? null,
+        ];
+
+        foreach ($reasons as $reason) {
+            if (\is_string($reason) && trim($reason) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function allClearMessage(int $acknowledged, int $hidden, int $packages): string

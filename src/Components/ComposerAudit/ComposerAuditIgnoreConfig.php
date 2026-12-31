@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace Frosh\Tools\Components\ComposerAudit;
 
+use Composer\Semver\Semver;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Reads the accepted advisories from `config.audit` in the project's composer.json, so
- * that `composer audit` and FroshTools share one list of ignores instead of requiring
- * every advisory to be acknowledged twice.
+ * Reads the accepted advisories from `config.policy` or the legacy `config.audit` in the
+ * project's composer.json, so that `composer audit` and FroshTools share one list of
+ * ignores instead of requiring every advisory to be acknowledged twice.
  *
- * Supported keys are `ignore` (advisory ids, CVEs, remote ids or package names),
- * `ignore-severity` and `ignore-abandoned`. Each accepts the list form or the
- * id => reason map form that Composer uses.
+ * Supported keys are `policy.advisories.{ignore,ignore-id,ignore-severity}` and
+ * `policy.abandoned.ignore`, or `audit.{ignore,ignore-severity,ignore-abandoned}`. As in
+ * Composer, a configured policy section replaces its `config.audit` counterpart entirely.
+ *
+ * Settings that turn a whole audit off (`policy: false`, `advisories: false`,
+ * `audit: ignore`) accept nothing here: findings stay visible unless accepted individually.
  */
 class ComposerAuditIgnoreConfig
 {
@@ -34,6 +38,16 @@ class ComposerAuditIgnoreConfig
      */
     private array $ignoredAbandoned = [];
 
+    /**
+     * @var list<array{pattern: string, constraint: string|null, reason: string}>
+     */
+    private array $ignoredPackageRules = [];
+
+    /**
+     * @var list<array{pattern: string, constraint: string|null, reason: string}>
+     */
+    private array $ignoredAbandonedRules = [];
+
     private bool $loaded = false;
 
     public function __construct(
@@ -51,9 +65,10 @@ class ComposerAuditIgnoreConfig
 
         // Same precedence as Composer: package name, advisory id, severity, CVE and
         // finally the repository-specific remote id. The last matching rule wins.
-        $reason = null;
-
         $packageName = \is_string($advisory['packageName'] ?? null) ? $advisory['packageName'] : '';
+        $installedVersion = \is_string($advisory['installedVersion'] ?? null) ? $advisory['installedVersion'] : null;
+        $reason = self::matchPackageRules($this->ignoredPackageRules, $packageName, $installedVersion);
+
         if ($packageName !== '' && isset($this->ignoredIds[$packageName])) {
             $reason = $this->ignoredIds[$packageName];
         }
@@ -84,11 +99,12 @@ class ComposerAuditIgnoreConfig
         return $reason;
     }
 
-    public function abandonedReason(string $packageName): ?string
+    public function abandonedReason(string $packageName, ?string $installedVersion = null): ?string
     {
         $this->load();
 
-        return $this->ignoredAbandoned[$packageName] ?? null;
+        return $this->ignoredAbandoned[$packageName]
+            ?? self::matchPackageRules($this->ignoredAbandonedRules, $packageName, $installedVersion);
     }
 
     private function load(): void
@@ -118,18 +134,136 @@ class ComposerAuditIgnoreConfig
             return;
         }
 
-        $audit = $composer['config']['audit'] ?? null;
-        if (!\is_array($audit)) {
+        $config = $composer['config'] ?? null;
+        if (!\is_array($config)) {
             return;
         }
 
-        $this->ignoredIds = self::parseIgnoreList($audit['ignore'] ?? null);
-        $this->ignoredSeverities = self::parseIgnoreList(
-            $audit['ignore-severity'] ?? null,
+        $policy = $config['policy'] ?? [];
+        if ($policy === false) {
+            return;
+        }
+
+        $policy = \is_array($policy) ? $policy : [];
+        $audit = \is_array($config['audit'] ?? null) ? $config['audit'] : [];
+
+        if (isset($policy['advisories'])) {
+            $this->loadAdvisoriesPolicy($policy['advisories']);
+        } else {
+            $this->ignoredIds = self::parseIgnoreList($audit['ignore'] ?? null);
+            $this->ignoredSeverities = self::parseSeverities($audit['ignore-severity'] ?? null);
+        }
+
+        if (isset($policy['abandoned'])) {
+            $abandoned = \is_array($policy['abandoned']) ? $policy['abandoned'] : [];
+            $this->ignoredAbandonedRules = self::parsePackageRules($abandoned['ignore'] ?? null);
+        } else {
+            $this->ignoredAbandoned = self::parseIgnoreList($audit['ignore-abandoned'] ?? null);
+        }
+    }
+
+    private function loadAdvisoriesPolicy(mixed $advisories): void
+    {
+        if (!\is_array($advisories)) {
+            return;
+        }
+
+        $this->ignoredPackageRules = self::parsePackageRules($advisories['ignore'] ?? null);
+        $this->ignoredSeverities = self::parseSeverities($advisories['ignore-severity'] ?? null);
+
+        // `ignore` is documented for package names, but `composer audit` also matches advisory ids listed there.
+        $this->ignoredIds = self::parseIgnoreList($advisories['ignore-id'] ?? null);
+        foreach ($this->ignoredPackageRules as $rule) {
+            if (!str_contains($rule['pattern'], '/') && $rule['constraint'] === null) {
+                $this->ignoredIds[$rule['pattern']] ??= $rule['reason'];
+            }
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function parseSeverities(mixed $config): array
+    {
+        return self::parseIgnoreList(
+            $config,
             static fn (string $severity): string => \sprintf('%s severity is ignored in composer.json', $severity),
             self::normalizeSeverity(...),
         );
-        $this->ignoredAbandoned = self::parseIgnoreList($audit['ignore-abandoned'] ?? null);
+    }
+
+    /**
+     * Parses the `ignore` format of `config.policy`: package name patterns with an optional
+     * version constraint, and optionally several rules per package.
+     *
+     * @return list<array{pattern: string, constraint: string|null, reason: string}>
+     */
+    private static function parsePackageRules(mixed $config): array
+    {
+        if (!\is_array($config)) {
+            return [];
+        }
+
+        $rules = [];
+        foreach ($config as $key => $value) {
+            $pattern = \is_int($key) ? $value : $key;
+            if (!\is_string($pattern) || trim($pattern) === '') {
+                continue;
+            }
+
+            $entries = \is_array($value) && isset($value[0]) ? $value : [$value];
+            foreach ($entries as $entry) {
+                if (!\is_array($entry)) {
+                    $entry = ['reason' => \is_int($key) ? null : $entry];
+                }
+
+                if (($entry['on-audit'] ?? true) === false) {
+                    continue;
+                }
+
+                $reason = \is_string($entry['reason'] ?? null) ? trim($entry['reason']) : '';
+                $rules[] = [
+                    'pattern' => trim($pattern),
+                    'constraint' => isset($entry['constraint']) && \is_scalar($entry['constraint']) ? (string) $entry['constraint'] : null,
+                    'reason' => $reason !== '' ? $reason : self::DEFAULT_REASON,
+                ];
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param list<array{pattern: string, constraint: string|null, reason: string}> $rules
+     */
+    private static function matchPackageRules(array $rules, string $packageName, ?string $installedVersion): ?string
+    {
+        foreach ($rules as $rule) {
+            $regex = '{^' . str_replace('\\*', '.*', preg_quote($rule['pattern'])) . '$}iD';
+            if (preg_match($regex, $packageName) !== 1) {
+                continue;
+            }
+
+            if ($rule['constraint'] === null || self::satisfies($installedVersion, $rule['constraint'])) {
+                return $rule['reason'];
+            }
+        }
+
+        return null;
+    }
+
+    private static function satisfies(?string $installedVersion, string $constraint): bool
+    {
+        if ($installedVersion === null || $installedVersion === '') {
+            return false;
+        }
+
+        try {
+            return Semver::satisfies($installedVersion, $constraint);
+        } catch (\UnexpectedValueException) {
+            // Keep the finding open when the versions cannot be compared.
+            return false;
+        }
     }
 
     /**
@@ -151,6 +285,10 @@ class ComposerAuditIgnoreConfig
                 // Detailed form: {"ID": {"apply": "audit|block|all", "reason": "..."}}
                 $applyValue = $value['apply'] ?? 'all';
                 $apply = \is_string($applyValue) ? $applyValue : 'all';
+                if (($value['on-audit'] ?? true) === false) {
+                    // Same meaning as "apply": "block" in the `config.policy` format.
+                    $apply = 'block';
+                }
                 $reason = $value['reason'] ?? null;
                 $value = \is_string($reason) ? $reason : null;
             }

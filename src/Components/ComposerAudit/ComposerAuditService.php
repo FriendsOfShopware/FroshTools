@@ -62,7 +62,7 @@ class ComposerAuditService
     }
 
     /**
-     * Applies `config.audit` from composer.json after the cache, so editing the ignore list
+     * Applies the ignores from composer.json after the cache, so editing the ignore list
      * takes effect immediately instead of after the cache expires.
      *
      * @param array{packages: int, vulnerable: int, advisories: list<array<string, mixed>>, abandoned: list<array<string, mixed>>, error?: string, cachedAt?: int} $result
@@ -84,7 +84,10 @@ class ComposerAuditService
         unset($advisory);
 
         foreach ($result['abandoned'] as &$package) {
-            $reason = $this->ignoreConfig->abandonedReason((string) ($package['packageName'] ?? ''));
+            $reason = $this->ignoreConfig->abandonedReason(
+                (string) ($package['packageName'] ?? ''),
+                isset($package['installedVersion']) ? (string) $package['installedVersion'] : null,
+            );
             $package['acknowledgement'] = $reason ?? '';
             $package['acknowledgementSource'] = $reason !== null ? self::ACKNOWLEDGEMENT_SOURCE_COMPOSER : null;
         }

@@ -70,6 +70,35 @@ class ComposerAuditCheckerTest extends TestCase
         static::assertSame('no open advisories (1 hidden, 2 packages)', $result->current);
     }
 
+    public function testTreatsAdvisoriesListedInAcknowledgedChecksAsAccepted(): void
+    {
+        $acknowledged = [
+            'packageName' => 'robrichards/xmlseclibs',
+            'advisoryId' => 'PKSA-1',
+            'severity' => 'high',
+        ];
+        $open = [
+            'packageName' => 'symfony/http-kernel',
+            'advisoryId' => 'PKSA-2',
+            'severity' => 'low',
+        ];
+        $id = DependencyAuditChecker::findingId($acknowledged);
+
+        $result = $this->collect([$acknowledged], 1, 2, [], [$id => 'Not reachable'])->first();
+        static::assertNotNull($result);
+        static::assertSame(SettingsResult::GREEN, $result->state);
+        static::assertSame('no open advisories (1 acknowledged, 2 packages)', $result->current);
+
+        $result = $this->collect([$acknowledged, $open], 2, 2, [], [$id => 'Not reachable'])->first();
+        static::assertNotNull($result);
+        static::assertSame(SettingsResult::WARNING, $result->state);
+        static::assertSame('1 advisories on 1 packages', $result->current);
+
+        $result = $this->collect([$acknowledged], 1, 2, [], [$id => ' '])->first();
+        static::assertNotNull($result);
+        static::assertSame(SettingsResult::ERROR, $result->state);
+    }
+
     public function testCountsAcknowledgedAndHiddenAdvisoriesSeparately(): void
     {
         $acknowledged = [
@@ -96,8 +125,9 @@ class ComposerAuditCheckerTest extends TestCase
     /**
      * @param list<array<string, mixed>> $advisories
      * @param list<string> $disabledChecks
+     * @param array<string, string> $acknowledgedChecks
      */
-    private function collect(array $advisories, int $vulnerable, int $packages, array $disabledChecks = []): HealthCollection
+    private function collect(array $advisories, int $vulnerable, int $packages, array $disabledChecks = [], array $acknowledgedChecks = []): HealthCollection
     {
         $service = $this->createStub(ComposerAuditService::class);
         $service->method('audit')->willReturn([
@@ -108,7 +138,7 @@ class ComposerAuditCheckerTest extends TestCase
         ]);
 
         $collection = new HealthCollection();
-        (new ComposerAuditChecker($service, $disabledChecks))->collect($collection);
+        (new ComposerAuditChecker($service, $disabledChecks, $acknowledgedChecks))->collect($collection);
 
         return $collection;
     }
