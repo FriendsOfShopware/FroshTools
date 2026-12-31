@@ -28,10 +28,46 @@ async function createWrapper(service) {
         provide: {
             froshToolsService: service,
         },
+        stubs: {
+            'frosh-tools-data-integrity-affected': true,
+        },
     });
 }
 
 describe('frosh-tools-tab-index', () => {
+    it('lists the affected records of a result with a matching data integrity check', async () => {
+        const wrapper = await createWrapper({
+            healthStatus: vi.fn().mockResolvedValue([]),
+            performanceStatus: vi.fn().mockResolvedValue([]),
+        });
+        await flushPromises();
+
+        wrapper.vm.openInfo({
+            id: 'flow-execution-failed',
+            state: 'STATE_WARNING',
+            current: '2',
+            recommended: '0',
+        });
+        await wrapper.vm.$nextTick();
+        expect(
+            wrapper.find('frosh-tools-data-integrity-affected-stub').exists()
+        ).toBe(false);
+
+        wrapper.vm.openInfo({
+            id: 'flow-execution-failed',
+            state: 'STATE_WARNING',
+            current: '2',
+            recommended: '0',
+            hasAffectedEntities: true,
+        });
+        await wrapper.vm.$nextTick();
+        const affected = wrapper.find(
+            'frosh-tools-data-integrity-affected-stub'
+        );
+        expect(affected.exists()).toBe(true);
+        expect(affected.attributes('check-id')).toBe('flow-execution-failed');
+    });
+
     it('loads health and performance status on creation', async () => {
         const service = {
             healthStatus: vi.fn().mockResolvedValue([{ id: 'php' }]),
@@ -97,6 +133,20 @@ describe('frosh-tools-tab-index', () => {
         expect(wrapper.vm.pillVariant('STATE_WARNING')).toBe('warning');
         expect(wrapper.vm.hasInfo({ id: 'queue' })).toBe(true);
         expect(wrapper.vm.hasInfo({ id: 'unknown-check' })).toBe(false);
+        expect(
+            wrapper.vm.hasInfo({
+                id: 'unknown-check',
+                hasAffectedEntities: true,
+                current: '2',
+            })
+        ).toBe(true);
+        expect(
+            wrapper.vm.hasInfo({
+                id: 'unknown-check',
+                hasAffectedEntities: true,
+                current: '0',
+            })
+        ).toBe(false);
     });
 
     it('summarizes health and performance findings together', async () => {

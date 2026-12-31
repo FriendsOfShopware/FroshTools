@@ -61,6 +61,52 @@ class HealthControllerTest extends IntegrationTestCase
         static::assertContains('shopware-installer', $ids);
     }
 
+    public function testStatusMarksResultsWhoseDataIntegrityCheckListsAffectedEntities(): void
+    {
+        $healthChecker = new class implements CheckerInterface {
+            public function collect(HealthCollection $collection): void
+            {
+                $collection->add(SettingsResult::warning('scan-test', 'With affected entities', '2', '0'));
+                $collection->add(SettingsResult::warning('other-test', 'Without affected entities', '1', '0'));
+            }
+        };
+
+        $provider = new class implements AffectedEntitiesProviderInterface, DataIntegrityCheckerInterface, CheckerInterface {
+            public function getId(): string
+            {
+                return 'scan-test';
+            }
+
+            public function getAffectedEntity(): string
+            {
+                return 'customer';
+            }
+
+            public function getAffectedEntities(int $limit, int $offset): AffectedEntities
+            {
+                return new AffectedEntities('customer', 0, []);
+            }
+
+            public function collect(HealthCollection $collection): void
+            {
+            }
+        };
+
+        $controller = new HealthController(
+            [$healthChecker],
+            [],
+            [$provider],
+            static::getContainer()->get('cache.object'),
+            [],
+        );
+
+        $entries = array_column($this->decodeAndAssertResultList($controller->status()), 'hasAffectedEntities', 'id');
+
+        ksort($entries);
+
+        static::assertSame(['other-test' => false, 'scan-test' => true], $entries);
+    }
+
     public function testPerformanceStatusReturnsValidResultList(): void
     {
         $response = $this->controller->performanceStatus();
