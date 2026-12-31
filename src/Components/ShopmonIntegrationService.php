@@ -32,6 +32,7 @@ class ShopmonIntegrationService
         FroshToolsPrivileges::APPS_READ,
         FroshToolsPrivileges::CACHE_READ,
         FroshToolsPrivileges::CACHE_UPDATE,
+        FroshToolsPrivileges::LOGS_READ,
         FroshToolsPrivileges::SCHEDULED_TASK_READ,
         FroshToolsPrivileges::SCHEDULED_TASK_UPDATE,
         FroshToolsPrivileges::SECURITY_READ,
