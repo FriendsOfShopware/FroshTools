@@ -158,6 +158,24 @@ The Apps reachability check uses the public [Cloudflare Worker](workers/app-url-
 
 On Shopware 6.6 / 6.7.13 the existing `sw-version` layout and health status dot are preserved. On Shopware 6.7.15 / trunk, warning or critical health replaces the sidebar **Administration** title with a badge that links to Tools, with the Shopware version beside it. The badge stays inside the header `mt-text` so the 40px row is not stretched. When healthy, the Administration title remains visible with a green status dot that links to Tools.
 
+### MCP tools
+
+On Shopware **6.7.17** or newer, FroshTools adds the read-only toolset `frosh-tools` to Shopware's MCP server (`/api/_mcp`), so an AI agent can diagnose a shop. Older versions skip the tools.
+
+| Tool | Purpose | Privileges |
+| --- | --- | --- |
+| `frosh-tools-health` | Health checks and performance recommendations that need attention | `frosh_tools:read` |
+| `frosh-tools-data-integrity` | Run the data integrity checks, or list the records a check found | `frosh_tools:read`, `{entity}:read` for the records |
+| `frosh-tools-log-files` | List the files in `var/log` | `frosh_tools_logs:read` |
+| `frosh-tools-log-search` | Read log entries by minimum level, time range and text | `frosh_tools_logs:read` |
+| `frosh-tools-queue-status` | Size, oldest message and last worker activity per transport | `frosh_tools_queue:read` |
+| `frosh-tools-queue-messages` | Why messages failed, without their content | `frosh_tools_queue:read` |
+| `frosh-tools-scheduled-tasks` | Last and next run, failed and overdue tasks | `frosh_tools_scheduled_task:read`, `scheduled_task:read` |
+
+Grant the privileges through the role of the integration or user, and allow the tools in its MCP allowlist. Connect with `/api/_mcp?toolsets=frosh-tools` to offer the tools from the start. Log entries and error messages can contain personal data, and the agent's provider receives them.
+
+State machines are not part of the toolset, because Shopware already provides them as the MCP resource `shopware://state-machines`.
+
 ### Console commands
 
 | Command | Purpose |

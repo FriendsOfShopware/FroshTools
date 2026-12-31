@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Frosh\Tools\Components\Health;
 
+use Frosh\Tools\Components\AcknowledgedChecks;
+use Frosh\Tools\Components\Health\Checker\CheckerInterface;
 use Shopware\Core\Framework\Struct\Collection;
 
 /**
  * @extends Collection<SettingsResult>
+ *
+ * @phpstan-consistent-constructor
  */
 class HealthCollection extends Collection
 {
@@ -17,6 +21,25 @@ class HealthCollection extends Collection
         SettingsResult::INFO => 2,
         SettingsResult::GREEN => 3,
     ];
+
+    /**
+     * @param iterable<CheckerInterface> $checkers
+     * @param array<string> $ignoredChecks
+     * @param array<string, string> $acknowledgedChecks
+     */
+    public static function fromCheckers(iterable $checkers, array $ignoredChecks, array $acknowledgedChecks): static
+    {
+        $collection = new static();
+        foreach ($checkers as $checker) {
+            $checker->collect($collection);
+        }
+
+        AcknowledgedChecks::apply($collection, $acknowledgedChecks);
+        $collection->sortByState();
+        $collection->removeByIds($ignoredChecks);
+
+        return $collection;
+    }
 
     public function sortByState(): void
     {
