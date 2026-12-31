@@ -1,0 +1,11 @@
+{
+  "main.js": {
+    "file": "js/frosh-tools-BFZ4BGMB.js",
+    "name": "frosh-tools",
+    "src": "main.js",
+    "isEntry": true,
+    "css": [
+      "css/frosh-tools-PCL7ZXTO.css"
+    ]
+  }
+}

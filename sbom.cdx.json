@@ -1,0 +1,1455 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:4d0e7f6c-cc80-4641-ac68-2eb3a9c95a7b",
+  "version": 1,
+  "dependencies": [
+    {
+      "ref": "app:frosh/tools@3.19.0",
+      "dependsOn": [
+        "pkg:composer/shopware/core",
+        "pkg:composer/symfony/var-dumper",
+        "pkg:npm/diff-match-patch@1.0.5",
+        "pkg:npm/lucide-static@1.96.0",
+        "pkg:npm/mermaid@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/core@13.0.0"
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-agentflow@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-architecture@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-block@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-c4@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-class@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-cynefin@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-er@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-eventmodeling@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-flowchart@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-gantt@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-gitgraph@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-info@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-ishikawa@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-journey@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-json@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-kanban@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-mindmap@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-packet@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-pie@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-quadrant@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-radar@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-railroad@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-requirement@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-sankey@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-sequence@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-state@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-timeline@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-treemap@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-treeview@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-usecase@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-venn@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-wardley@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-xychart@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/diagram-zenuml@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/mermaid-base@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/%40mermaid-js/shared@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/diff-match-patch@1.0.5"
+    },
+    {
+      "ref": "pkg:npm/lucide-static@1.96.0"
+    },
+    {
+      "ref": "pkg:npm/mermaid@13.0.0",
+      "dependsOn": [
+        "pkg:npm/%40mermaid-js/core@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-agentflow@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-architecture@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-block@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-c4@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-class@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-cynefin@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-er@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-eventmodeling@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-flowchart@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-gantt@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-gitgraph@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-info@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-ishikawa@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-journey@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-json@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-kanban@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-mindmap@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-packet@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-pie@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-quadrant@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-radar@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-railroad@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-requirement@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-sankey@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-sequence@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-state@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-timeline@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-treemap@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-treeview@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-usecase@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-venn@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-wardley@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-xychart@13.0.0",
+        "pkg:npm/%40mermaid-js/diagram-zenuml@13.0.0",
+        "pkg:npm/%40mermaid-js/mermaid-base@13.0.0",
+        "pkg:npm/%40mermaid-js/shared@13.0.0"
+      ]
+    }
+  ],
+  "metadata": {
+    "timestamp": "2026-12-31T09:25:03Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "group": "shopware",
+          "name": "shopware-cli",
+          "version": "0.23.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "app:frosh/tools@3.19.0",
+      "group": "frosh",
+      "name": "tools",
+      "version": "3.19.0",
+      "description": "Provides some basic things for managing the Shopware Installation",
+      "purl": "pkg:composer/frosh/tools@3.19.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    "manufacturer": {
+      "name": "FriendsOfShopware",
+      "url": [
+        "https://friendsofshopware.com",
+        "https://github.com/FriendsOfShopware/FroshTools"
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:composer/shopware/core",
+      "group": "shopware",
+      "name": "core",
+      "purl": "pkg:composer/shopware/core",
+      "isExternal": true,
+      "properties": [
+        {
+          "name": "shopware-cli:composer:constraint",
+          "value": "~6.6.0 || ~6.7.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:composer/symfony/var-dumper",
+      "group": "symfony",
+      "name": "var-dumper",
+      "purl": "pkg:composer/symfony/var-dumper",
+      "isExternal": true,
+      "properties": [
+        {
+          "name": "shopware-cli:composer:constraint",
+          "value": "^6.0 || ^7.0 || ^8.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/core@13.0.0",
+      "group": "@mermaid-js",
+      "name": "core",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/core@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2516775f585fc4dfd63a6b4cfbb780005a2a3a69cf5a3b62e22e8eedcb0fed855256dc044d914c1ddb63eee67eb0fd40a9b38494ef5c3c208f31d17a3599a399"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/core/-/core-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-agentflow@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-agentflow",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-agentflow@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "546d7f6c79f0e7bb1445bb460e254193b8d120648b6beaea350fb1cc6e6b56dda73bb66d48390cbc19daca233e99a8de95a73ae26ca7e6f0020345ee16a29a05"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-agentflow/-/diagram-agentflow-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-architecture@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-architecture",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-architecture@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "54f405a2f496e0c8221dc89d37aba111638d0782adb2f9f8e7d47508932a25644b33e150afe77eecebd180870f4a130e7c700993222bc3ad3c98771bb35ab159"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-architecture/-/diagram-architecture-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-block@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-block",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-block@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f3df36b2d6fc21b778c7855d8ffdf5a6aa98cdf0cc4ae66efa1024bcc2841179259e7a63072135c475c3b777c63f74e20602e3fc323d1161ec95c05994e3ea99"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-block/-/diagram-block-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-c4@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-c4",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-c4@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d80ae3352d3ca50eea3b5a4a658d20459cf5f015833877de6fc803019af9a49746d0f509561af1d27e5d6fb9f7bc22d27d757ea61cfec4de227dd713e20bedf5"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-c4/-/diagram-c4-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-class@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-class",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-class@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ebdb1e9e17467fb45e5c8b24e018349709943a7fd1849bc051b7bae7358f1894793ba02d117c4da73283323a125012e7059a27c8d99a36a297de586a6233cf76"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-class/-/diagram-class-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-cynefin@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-cynefin",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-cynefin@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fe39178c46e9157f8e9b64e4f09777dd103cd3bf83e0a4224dcb5c3f3ba8c7249658ed76eaefd0862d1e66724b082a83f02d6bfa68c466b9d2046f7381199e3a"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-cynefin/-/diagram-cynefin-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-er@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-er",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-er@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e2740d34d584c5b0b3db59bf91979d1751c51a85430c9a656a09386d7ed61036dc682953d387e22e84b815b65a6e5bafd7875f75c98da0d13f76c4acfda3012c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-er/-/diagram-er-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-eventmodeling@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-eventmodeling",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-eventmodeling@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "727878f2c7b849452e85b5759ba94da39a764d045fb5cd7c96403d4bf498674a718f325ab20f58c2022913dff9bf3d2fee58064b1d6873985f675b3f3d72c80a"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-eventmodeling/-/diagram-eventmodeling-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-flowchart@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-flowchart",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-flowchart@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c3d592fcb1c392bc618678c11c61fbb978b9cadeb1bb5298834d07a82e8eebb989c5828b9a423515ceb3d9e49cc1143849bc77042d1a632f57f14cdd4a48c0db"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-flowchart/-/diagram-flowchart-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-gantt@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-gantt",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-gantt@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d6e44581b73a01bbba74cb7807e05823cb03156ab4ee88805b953b1d659790b172c6ccb1d823c6bfc6708e4d02d34e6aeee868a59021679cd166af84c4fc5a23"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-gantt/-/diagram-gantt-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-gitgraph@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-gitgraph",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-gitgraph@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4b8e3ebf71e4b7225a428df35357ad4f7729a1136d54bddae27f4dae7c5f47c9dfc096c718018306a9219a16e4ce85c4ebbc9a281a31355d6f9c84d11cdca004"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-gitgraph/-/diagram-gitgraph-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-info@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-info",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-info@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "411ebb806131b2f8f9d4ce29be8d52937854c48a813e1bca66c3f4205fc63f7b8757bada09dfd58c08973b8fc67ab086e9a22c615709e1b030e037acbd849fae"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-info/-/diagram-info-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-ishikawa@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-ishikawa",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-ishikawa@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bdbc22d182e1c67ac85cfa12874d8eb535b841759b2207c03b58a2a598e8f5499180d1ec49b66dbb8b606e20bdd9a71cc431c608571cd476b14da12214ee93a1"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-ishikawa/-/diagram-ishikawa-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-journey@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-journey",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-journey@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f27542a792903a72deca67595fab299d5ad84ea266e2bcc7bb61ee13897251355e9478146bb7c47e3a6a8cce6e464251b8edf413cebf69a8ceab285cf867c95c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-journey/-/diagram-journey-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-json@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-json",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-json@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f89ff4f07e143033bf6b8a8d55f09ea5709d97a7711d0ea5755d30cbc9572dc58709affd0bfba55540d01460e2f18ddb2de5cf7c6f47c09a983b6e7b2268bc39"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-json/-/diagram-json-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-kanban@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-kanban",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-kanban@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "177c4d28e6238e1603c5cb53c997fe67121e0946668fc3092ca4d55d84e8610abcf299f9751db090d4aef40739723469c76cbef19a16568c2c34a859d8976ab7"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-kanban/-/diagram-kanban-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-mindmap@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-mindmap",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-mindmap@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f8c26fc420288476969226ca317f0794638a41e1050be5be3cdb7d91932904381375588ab160dc6bb516f8371ac8c2b3303977040db81fb87e77d37a9a35d78a"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-mindmap/-/diagram-mindmap-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-packet@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-packet",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-packet@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e0bf3af6595d295e941afeb44e1b5eeea6b48937506d6000ab90b7919eae018f6e96577eba5b35993ae0c2c43f1e9c3957d16a4f565a857a4370ebf2b37267cb"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-packet/-/diagram-packet-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-pie@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-pie",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-pie@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2bcbaa1f4d0c933ff20b28983718e22d09ac03e89cc1a09da3d449d71da452943afae92b49a02403a9158a720ea76da763e1d9b7dc38ea29a21c59683d965180"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-pie/-/diagram-pie-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-quadrant@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-quadrant",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-quadrant@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a6cedab548195a571d91dfd22c40e79e517d484fc5859c7c8dbbc8d9c5a047932141a508e18134b96bcef829b48e2447b4796b68a5e65acde53fc43edb07c1e8"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-quadrant/-/diagram-quadrant-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-radar@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-radar",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-radar@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bfcde03849fbc2fed9daf0edb0350da9072ac13afd4d227b6d79342327d478b9b57b10f97feaeb1e7e6c6690f3400ea187e4283066864dce9af02e71bde60797"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-radar/-/diagram-radar-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-railroad@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-railroad",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-railroad@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c1edbf10c762fc0a3ea2fe5d0300e77a088cd75f307d961c36c5f743e46577bd197629a69f5c5e07e6b173f521f1ac975c7340e518e77046bc4982e5810e3133"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-railroad/-/diagram-railroad-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-requirement@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-requirement",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-requirement@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "45cc58511f9d18db07b1ed0b3e5b0cd064d868115b971ec7e63a14c973d455f9cf6621a916a9ca8c352d611f522d2fb087aa26332550d43e85ae6928abf12700"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-requirement/-/diagram-requirement-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-sankey@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-sankey",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-sankey@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e842832f3ab43d2d60d69f378453f5aac8fa70971f0e306df7ff2808a777f4420b4588d4e1db34a457b7fbd47a0133a284759c89cb93e576956dbfa5234ad741"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-sankey/-/diagram-sankey-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-sequence@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-sequence",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-sequence@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "33e1a048fd9e7c307b95ba50d7afff2b170fb2af09813915cb12ddeef175c9e28ffe7ce1cb2bc73ac2fc00136a7b495709f3ed47ea40e5d34fa05713521337e0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-sequence/-/diagram-sequence-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-state@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-state",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-state@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d4914466fd77168597f238da0ff6d2bd8a40b2314730cdcdc311cc317d0fa8f11e3e3270d384def09df14a752c53069e66b34ab92fd2df5ae71bed302ce1e71b"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-state/-/diagram-state-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-timeline@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-timeline",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-timeline@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "89ef126ae5ee900df74243a7d59226d3f0f8daabb2cfd4310e7ae37002c5056b03f28b3e1bc37e18f45f3925ab475db757e723fa1ef9785e060ec7343953a8ba"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-timeline/-/diagram-timeline-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-treemap@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-treemap",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-treemap@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b0141f248eb63cb9b4721d81393a0eb43d350648599ac27838d53649569a594bdd39c2905b13631f4078eacf96125a453ec5ffe872696f23a16d0107a8581f29"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-treemap/-/diagram-treemap-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-treeview@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-treeview",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-treeview@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7803d4d66b18640ef163cc844edd8be98af64a6bcfce5e1afd9e52b791179743de64bf332ee81f789aacefd280049806f9c931800f3f8c56f9a4e5323a6f7b2b"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-treeview/-/diagram-treeview-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-usecase@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-usecase",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-usecase@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ccdbd51bc31d7bf8eed7dba60c97e4fd19e4a5c64eea41638958572fead41a74b77d24b4bab9b499b14cb7ad8f8710577eddc2f49fc41d9be44e3ef8a6b989f6"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-usecase/-/diagram-usecase-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-venn@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-venn",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-venn@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7028d28da703798027b8e0c8ed706c7af202c14ceb7e78cce12cc9f041c84f930934ca056a7e188977cc80a5636d356bc19f587657784ea837cf06fbed9f1d13"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-venn/-/diagram-venn-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-wardley@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-wardley",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-wardley@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a12ca48a23c9635da6c47cdb81eeca856e7471af830ea12e7113490522cb77a137479ce50b0474028bbbc7b294ba9c4c8b4beda344f0defca852ae6bafdd44c3"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-wardley/-/diagram-wardley-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-xychart@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-xychart",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-xychart@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5643f17a34c7b1d160661b4b839ac6f4e8f8b5652d9417817b500dfaf558a7d49ba44cad2ceab28defff05842f5137a303f00410312572da568cddc1c34495a7"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-xychart/-/diagram-xychart-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/diagram-zenuml@13.0.0",
+      "group": "@mermaid-js",
+      "name": "diagram-zenuml",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/diagram-zenuml@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d08c720081ccf6dd535b002fae49127a1d70e58274f76b02e13bd94721ce27dcb7122b29a5a9ce51efb0f7a82be05aae502c805cb150d594d09b3f214e49239c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/diagram-zenuml/-/diagram-zenuml-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/mermaid-base@13.0.0",
+      "group": "@mermaid-js",
+      "name": "mermaid-base",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/mermaid-base@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3f024c393c46ced372a1c25e196b5656d9f2df19cf7568c52bbe2af8b2a4f333968e30f49f5d11d344d2b514f600cf816fd6e279133a6b1ccdae2a16ff5622f0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/mermaid-base/-/mermaid-base-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40mermaid-js/shared@13.0.0",
+      "group": "@mermaid-js",
+      "name": "shared",
+      "version": "13.0.0",
+      "purl": "pkg:npm/%40mermaid-js/shared@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ea3a080b5285278bf619a0051bbdb2a5793925ae681ff1f0379d6063b1f6f3e8026fb65183dd59edc3c3ad6d1ef104d2b0e8d7204324cc3c38bed83598d9bc09"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mermaid-js/shared/-/shared-13.0.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/diff-match-patch@1.0.5",
+      "name": "diff-match-patch",
+      "version": "1.0.5",
+      "purl": "pkg:npm/diff-match-patch@1.0.5",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "21ac928570208ff40c5e007421698ac7eace3ee18c86a9b9c3a8ef1719957a75ca23346a4c002c6c13d3de459078600d8f78c682f72fbf8c8ae92c6a6268a483"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/diff-match-patch/-/diff-match-patch-1.0.5.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/lucide-static@1.96.0",
+      "name": "lucide-static",
+      "version": "1.96.0",
+      "purl": "pkg:npm/lucide-static@1.96.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c638fc2cb79df1515b1f4886e390fb48252403f9196c658fd2f0b0b2e7c87991364da18c2786fcc8a318e9d82e6aebd368da6588ad687e301f888b87634512cd"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.96.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/mermaid@13.0.0",
+      "name": "mermaid",
+      "version": "13.0.0",
+      "purl": "pkg:npm/mermaid@13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d1493c3c93a94feb308b53e5fadba36b4ae978114da42f0a5cd43016ac81be0831477cb098ce9f0382490d22424e316f3c74a3965cbb76cb9e7631d947818621"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz"
+        }
+      ]
+    }
+  ]
+}
